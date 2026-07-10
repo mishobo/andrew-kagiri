@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/school_mgmt_test
+    username: ${DB_USER:mac}
+    password: ${DB_PASSWORD:}
+  thymeleaf:
+    cache: true
+
+app:
+  seed-demo: false

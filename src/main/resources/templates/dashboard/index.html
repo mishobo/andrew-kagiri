@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Dashboard</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Dashboard</h2>
+        <p class="text-slate-500 mt-1" th:text="'Welcome back, ' + ${currentUser.displayName} + '.'">Welcome back.</p>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6">
+            <div class="text-sm text-slate-500">Classes</div>
+            <div class="text-3xl font-bold text-slate-800 mt-2" th:text="${classCount}">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6">
+            <div class="text-sm text-slate-500">Streams</div>
+            <div class="text-3xl font-bold text-slate-800 mt-2" th:text="${streamCount}">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6">
+            <div class="text-sm text-slate-500">System Users</div>
+            <div class="text-3xl font-bold text-slate-800 mt-2" th:text="${userCount}">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6">
+            <div class="text-sm text-slate-500">Current Term</div>
+            <div class="text-3xl font-bold text-slate-800 mt-2"
+                 th:text="${currentTerm != null ? currentTerm.name : '—'}">Term 2</div>
+            <div class="text-xs text-slate-400 mt-1" th:if="${currentTerm != null}"
+                 th:text="${#temporals.format(currentTerm.startDate, 'd MMM')} + ' – ' + ${#temporals.format(currentTerm.endDate, 'd MMM yyyy')}"></div>
+        </div>
+    </div>
+
+    <div class="mt-8 bg-white rounded-2xl border border-slate-200 p-6">
+        <h3 class="font-semibold text-slate-800">Getting started</h3>
+        <p class="text-sm text-slate-500 mt-2">
+            Your school is set up with the standard CBC classes and the current academic calendar.
+            Student, staff, academics and finance modules are coming online phase by phase.
+        </p>
+    </div>
+</main>
+</body>
+</html>

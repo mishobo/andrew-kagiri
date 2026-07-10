@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: school-management
+  datasource:
+    url: jdbc:postgresql://localhost:5432/school_mgmt
+    username: ${DB_USER:mac}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: true
+    properties:
+      hibernate.jdbc.time_zone: Africa/Nairobi
+  flyway:
+    enabled: true
+  thymeleaf:
+    cache: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+
+server:
+  port: 8090
+
+app:
+  seed-demo: true
+  currency: KES
