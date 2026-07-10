@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Subject Allocation</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Subject Allocation</h2>
+        <p class="text-slate-500 mt-1">Assign students to subjects for a specific class and term</p>
+    </div>
+
+    <div class="mb-6 bg-sky-50 border border-sky-100 text-sky-800 text-sm rounded-xl px-4 py-3">
+        Subject Allocation lets teachers select who does which subject per class — useful for optional subjects.
+        With no allocation saved, the whole class is treated as taking the subject.
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-6">
+        <form th:action="@{/academics/subjects}" method="get" class="flex flex-wrap items-end gap-4">
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Class <span class="text-red-500">*</span></label>
+                <select name="classId" required class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option value="">-- Select Class --</option>
+                    <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"
+                            th:selected="${selectedClassId != null && selectedClassId == c.id}"></option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Term <span class="text-red-500">*</span></label>
+                <select name="termId" class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option th:each="t : ${terms}" th:value="${t.id}"
+                            th:text="${t.name} + ' ' + ${t.academicYear.year}"
+                            th:selected="${selectedTermId != null && selectedTermId == t.id}"></option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Subject <span class="text-red-500">*</span></label>
+                <select name="subjectId" required class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option value="">-- Select Subject --</option>
+                    <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.name}"
+                            th:selected="${selectedSubjectId != null && selectedSubjectId == s.id}"></option>
+                </select>
+            </div>
+            <button type="submit" class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-5 py-2 text-sm font-semibold">
+                Load
+            </button>
+        </form>
+    </div>
+
+    <form th:if="${roster != null}" th:action="@{/academics/subjects}" method="post"
+          class="bg-white rounded-2xl border border-slate-200"
+          x-data="{ toggleAll(checked) { this.$root.querySelectorAll('input[name=studentIds]').forEach(cb => cb.checked = checked) } }">
+        <input type="hidden" name="classId" th:value="${selectedClassId}">
+        <input type="hidden" name="subjectId" th:value="${selectedSubjectId}">
+        <input type="hidden" name="termId" th:value="${selectedTermId}">
+
+        <div class="p-5 flex items-center justify-between border-b border-slate-100">
+            <h3 class="font-semibold text-slate-800" th:text="${#lists.size(roster)} + ' students'"></h3>
+            <button type="submit"
+                    class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">
+                Save allocation
+            </button>
+        </div>
+
+        <table class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">
+                    <input type="checkbox" class="w-4 h-4 accent-brand-700" @change="toggleAll($event.target.checked)"
+                           th:checked="${#sets.isEmpty(allocatedIds)}">
+                </th>
+                <th class="px-4 py-3">ADM No</th>
+                <th class="px-4 py-3">Name</th>
+                <th class="px-4 py-3">Stream</th>
+                <th class="px-4 py-3">Gender</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="s : ${roster}" class="border-b border-slate-50 hover:bg-slate-50/60">
+                <td class="px-6 py-3">
+                    <input type="checkbox" name="studentIds" th:value="${s.id}"
+                           th:checked="${#sets.isEmpty(allocatedIds) || allocatedIds.contains(s.id)}"
+                           class="w-4 h-4 accent-brand-700">
+                </td>
+                <td class="px-4 py-3 font-mono font-semibold text-brand-600" th:text="${s.admNo}"></td>
+                <td class="px-4 py-3 font-medium text-slate-700" th:text="${s.name}"></td>
+                <td class="px-4 py-3 text-slate-500" th:text="${s.stream != null ? s.stream.name : '—'}"></td>
+                <td class="px-4 py-3"><span th:replace="~{fragments/ui :: gender(${s.gender})}"></span></td>
+            </tr>
+            </tbody>
+        </table>
+    </form>
+
+    <div th:if="${roster == null}" class="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
+        <div class="text-lg font-semibold text-slate-500">Select filters to get started</div>
+        <p class="mt-1 text-sm">Choose a class, term and subject, then click “Load” to view and allocate students.</p>
+    </div>
+</main>
+</body>
+</html>

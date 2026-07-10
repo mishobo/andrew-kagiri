@@ -64,12 +64,22 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final StaffRepository staffRepository;
     private final OnboardingService onboardingService;
     private final PasswordEncoder passwordEncoder;
+    private final com.school.repository.core.TermRepository termRepository;
+    private final com.school.repository.academic.SubjectRepository subjectRepository;
+    private final com.school.repository.academic.ExamRepository examRepository;
+    private final com.school.repository.academic.GradeBandRepository gradeBandRepository;
+    private final com.school.repository.academic.MarkRepository markRepository;
 
     public DemoDataSeeder(SchoolRepository schoolRepository, UserRepository userRepository,
                           RoleRepository roleRepository, SchoolClassRepository schoolClassRepository,
                           StreamRepository streamRepository, StudentRepository studentRepository,
                           StaffRepository staffRepository, OnboardingService onboardingService,
-                          PasswordEncoder passwordEncoder) {
+                          PasswordEncoder passwordEncoder,
+                          com.school.repository.core.TermRepository termRepository,
+                          com.school.repository.academic.SubjectRepository subjectRepository,
+                          com.school.repository.academic.ExamRepository examRepository,
+                          com.school.repository.academic.GradeBandRepository gradeBandRepository,
+                          com.school.repository.academic.MarkRepository markRepository) {
         this.schoolRepository = schoolRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -79,6 +89,11 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.staffRepository = staffRepository;
         this.onboardingService = onboardingService;
         this.passwordEncoder = passwordEncoder;
+        this.termRepository = termRepository;
+        this.subjectRepository = subjectRepository;
+        this.examRepository = examRepository;
+        this.gradeBandRepository = gradeBandRepository;
+        this.markRepository = markRepository;
     }
 
     @Override
@@ -90,6 +105,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             seedCalendarAndClasses();
             seedStudents();
             seedStaff();
+            seedAcademics();
         } finally {
             TenantContext.clear();
         }
@@ -210,6 +226,67 @@ public class DemoDataSeeder implements CommandLineRunner {
             }
         }
         log.info("Seeded {} demo staff", staffRepository.count());
+    }
+
+    private void seedAcademics() {
+        if (subjectRepository.count() > 0) {
+            return;
+        }
+        log.info("Seeding demo academics");
+        List<String> subjectNames = List.of(
+                "MATHEMATICS", "ENGLISH", "KISWAHILI", "INTEGRATED SCIENCE", "SOCIAL STUDIES",
+                "C.R.E", "CREATIVE ARTS", "AGRICULTURE", "PRE-TECHNICAL STUDIES");
+        List<com.school.domain.academic.Subject> subjects = new java.util.ArrayList<>();
+        for (String name : subjectNames) {
+            com.school.domain.academic.Subject subject = new com.school.domain.academic.Subject();
+            subject.setName(name);
+            subject.setCode(name.substring(0, Math.min(3, name.length())));
+            subjects.add(subjectRepository.save(subject));
+        }
+
+        com.school.domain.core.Term currentTerm = termRepository.findFirstByCurrentTrue().orElseThrow();
+        com.school.domain.academic.Exam midTerm = exam("MidTerm", currentTerm, 100,
+                java.math.BigDecimal.valueOf(40));
+        exam("End Term", currentTerm, 100, java.math.BigDecimal.valueOf(60));
+
+        // CBC performance levels
+        gradeBand("EE", 80, 100, "Exceeding Expectation");
+        gradeBand("ME", 65, 79, "Meeting Expectation");
+        gradeBand("AE", 50, 64, "Approaching Expectation");
+        gradeBand("BE", 0, 49, "Below Expectation");
+
+        // MidTerm marks for every student in the first five subjects
+        Random random = new Random(707);
+        for (Student student : studentRepository.findAll()) {
+            for (com.school.domain.academic.Subject subject : subjects.subList(0, 5)) {
+                com.school.domain.academic.Mark mark = new com.school.domain.academic.Mark();
+                mark.setStudent(student);
+                mark.setSubject(subject);
+                mark.setExam(midTerm);
+                mark.setScore(java.math.BigDecimal.valueOf(25 + random.nextInt(74)));
+                markRepository.save(mark);
+            }
+        }
+        log.info("Seeded {} subjects, 2 exams and MidTerm marks", subjects.size());
+    }
+
+    private com.school.domain.academic.Exam exam(String name, com.school.domain.core.Term term,
+                                                 int outOf, java.math.BigDecimal percentage) {
+        com.school.domain.academic.Exam exam = new com.school.domain.academic.Exam();
+        exam.setName(name);
+        exam.setTerm(term);
+        exam.setOutOf(outOf);
+        exam.setPercentage(percentage);
+        return examRepository.save(exam);
+    }
+
+    private void gradeBand(String grade, int min, int max, String remark) {
+        com.school.domain.academic.GradeBand band = new com.school.domain.academic.GradeBand();
+        band.setGrade(grade);
+        band.setMinScore(min);
+        band.setMaxScore(max);
+        band.setRemark(remark);
+        gradeBandRepository.save(band);
     }
 
     private String pick(Random random, List<String> options) {

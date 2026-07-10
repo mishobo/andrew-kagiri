@@ -89,9 +89,29 @@
                 </div>
             </div>
 
+            <!-- Academic Manager group -->
+            <div x-data="{ groupOpen: false }">
+                <button @click="groupOpen = !groupOpen"
+                        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-600 hover:bg-brand-50 hover:text-brand-700">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+                    <span x-show="sidebarOpen" x-cloak class="flex-1 text-left">Academic Manager</span>
+                    <svg x-show="sidebarOpen" x-cloak class="w-4 h-4 transition-transform" :class="groupOpen && 'rotate-180'"
+                         fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+                </button>
+                <div x-show="groupOpen && sidebarOpen" x-cloak class="ml-8 mt-1 space-y-0.5 text-[13px]">
+                    <a th:href="@{/academics/exams}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Exam Settings</a>
+                    <a th:href="@{/academics/set-marks}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Set Marks</a>
+                    <a th:href="@{/academics/subjects}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Subject Allocation</a>
+                    <a th:href="@{/academics/record-marks}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Record Marks</a>
+                    <a th:href="@{/academics/edit-marks}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Edit Marks</a>
+                    <a th:href="@{/academics/marks-status}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Marks Status</a>
+                    <a th:href="@{/academics/analysis}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Exam Analysis</a>
+                    <a th:href="@{/academics/spreadsheet}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Spreadsheet</a>
+                </div>
+            </div>
+
             <!-- module links; unbuilt modules route to a placeholder page -->
             <a th:each="item : ${ {
-                    {'Academic Manager','/coming-soon?module=Academic Manager','M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25'},
                     {'Timetable','/coming-soon?module=Timetable','M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5'},
                     {'Online Classes','/coming-soon?module=Online Classes','M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z'}
                 } }"

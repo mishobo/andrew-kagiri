@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Marks Spreadsheet</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Marks Spreadsheet</h2>
+        <p class="text-slate-500 mt-1">Full results matrix per class and exam</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-6">
+        <form th:action="@{/academics/spreadsheet}" method="get" class="flex flex-wrap items-end gap-4">
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Class</label>
+                <select name="classId" required class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option value="">-- Select Class --</option>
+                    <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"
+                            th:selected="${selectedClassId != null && selectedClassId == c.id}"></option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Exam</label>
+                <select name="examId" required class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option value="">-- Select Exam --</option>
+                    <option th:each="e : ${exams}" th:value="${e.id}"
+                            th:text="${e.name} + ' — ' + ${e.term.name} + ' ' + ${e.term.academicYear.year}"
+                            th:selected="${selectedExamId != null && selectedExamId == e.id}"></option>
+                </select>
+            </div>
+            <button type="submit" class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-5 py-2 text-sm font-semibold">
+                Load
+            </button>
+            <a th:if="${results != null}"
+               th:href="@{/academics/spreadsheet/export(classId=${selectedClassId}, examId=${selectedExamId})}"
+               class="border border-slate-300 rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                Export CSV
+            </a>
+        </form>
+    </div>
+
+    <div th:if="${results != null}" class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+        <table class="w-full text-sm whitespace-nowrap">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-4 py-3 sticky left-0 bg-white">Rank</th>
+                <th class="px-4 py-3">ADM No</th>
+                <th class="px-4 py-3">Name</th>
+                <th class="px-3 py-3 text-center" th:each="sub : ${subjects}"
+                    th:text="${#strings.abbreviate(sub.name, 12)}">MATH</th>
+                <th class="px-4 py-3 text-center">Total</th>
+                <th class="px-4 py-3 text-center">Avg</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${results}" class="border-b border-slate-50 hover:bg-slate-50/60">
+                <td class="px-4 py-2.5 font-bold text-slate-700 sticky left-0 bg-white" th:text="${r.rank}">1</td>
+                <td class="px-4 py-2.5 font-mono text-brand-600 font-semibold" th:text="${r.student.admNo}"></td>
+                <td class="px-4 py-2.5 font-medium text-slate-700" th:text="${r.student.name}"></td>
+                <td class="px-3 py-2.5 text-center text-slate-600" th:each="sub : ${subjects}"
+                    th:text="${r.scores.get(sub.id) != null ? #numbers.formatDecimal(r.scores.get(sub.id), 1, 0) : '—'}"></td>
+                <td class="px-4 py-2.5 text-center font-semibold" th:text="${r.total}"></td>
+                <td class="px-4 py-2.5 text-center font-bold text-brand-700" th:text="${r.average}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(results)}">
+                <td th:colspan="${5 + #lists.size(subjects)}" class="px-6 py-12 text-center text-slate-400">
+                    No marks entered for this class and exam yet.
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${results == null}" class="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
+        Select a class and exam to load the spreadsheet.
+    </div>
+</main>
+</body>
+</html>

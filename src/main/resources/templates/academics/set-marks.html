@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Set Marks</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Set Marks</h2>
+        <p class="text-slate-500 mt-1">Configure what each paper is marked out of</p>
+    </div>
+
+    <div class="grid lg:grid-cols-5 gap-6">
+        <!-- Options panel -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 h-fit">
+            <h3 class="font-semibold text-slate-800">Set Marks Options</h3>
+            <div class="mt-3 bg-sky-50 border border-sky-100 text-sky-800 text-xs rounded-xl px-3 py-2.5">
+                <b>Out Of:</b> what the teacher will mark this paper out of, e.g. 50 or 100.
+                Marks are not converted — if the paper is out of 60, set 60.
+            </div>
+            <form th:action="@{/academics/set-marks}" method="post" class="mt-5 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Subject <span class="text-red-500">*</span></label>
+                    <select name="subjectId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">-- Select Subject --</option>
+                        <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Class <span class="text-red-500">*</span></label>
+                    <select name="classId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">-- Select Class --</option>
+                        <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Exam <span class="text-red-500">*</span></label>
+                    <select name="examId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">-- Select Exam --</option>
+                        <option th:each="e : ${exams}" th:value="${e.id}"
+                                th:text="${e.name} + ' — ' + ${e.term.name} + ' ' + ${e.term.academicYear.year}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Out Of <span class="text-red-500">*</span></label>
+                    <input type="number" name="outOf" min="1" max="1000" required placeholder="Out Of"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <button type="submit"
+                        class="w-full bg-brand-700 hover:bg-brand-600 text-white rounded-lg py-2.5 text-sm font-semibold">
+                    Save Settings
+                </button>
+            </form>
+        </div>
+
+        <!-- Already set -->
+        <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200">
+            <div class="p-5 border-b border-slate-100">
+                <h3 class="font-semibold text-slate-800">Already Set Marks</h3>
+            </div>
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                    <th class="px-6 py-3">#</th>
+                    <th class="px-4 py-3">Year</th>
+                    <th class="px-4 py-3">Term</th>
+                    <th class="px-4 py-3">Class</th>
+                    <th class="px-4 py-3">Subject</th>
+                    <th class="px-4 py-3">Exam</th>
+                    <th class="px-4 py-3">Out Of</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="m, it : ${settings}" class="border-b border-slate-50 hover:bg-slate-50/60">
+                    <td class="px-6 py-3 text-slate-400" th:text="${it.count}">1</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${m.exam.term.academicYear.year}">2026</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${m.exam.term.termNumber}">2</td>
+                    <td class="px-4 py-3 font-medium text-slate-700"
+                        th:text="${m.schoolClass.name} + (${m.stream != null} ? ' ' + ${m.stream.name} : '')">GRADE 4 BLUE</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${m.subject.name}">ENGLISH</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${m.exam.name}">MidTerm</td>
+                    <td class="px-4 py-3 font-semibold text-slate-700" th:text="${m.outOf}">30</td>
+                    <td class="px-4 py-3 text-right">
+                        <form th:action="@{'/academics/set-marks/' + ${m.id} + '/delete'}" method="post" class="inline">
+                            <button type="submit" class="p-1.5 text-red-400 hover:text-red-600" title="Delete">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(settings)}">
+                    <td colspan="8" class="px-6 py-12 text-center text-slate-400">No mark settings yet — exams default to their own “out of”.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

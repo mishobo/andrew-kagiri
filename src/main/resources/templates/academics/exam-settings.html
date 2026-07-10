@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Exam Settings</title>
+</head>
+<body>
+<main layout:fragment="content" x-data="{ addExam: false, addGrade: false }">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Exam Settings</h2>
+        <p class="text-slate-500 mt-1">Configure exams, grading, and subject counts</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <!-- Tabs -->
+        <div class="px-5 pt-4 border-b border-slate-100 flex gap-1">
+            <a th:href="@{/academics/exams(tab='exams')}"
+               th:classappend="${tab == 'exams'} ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500'"
+               class="px-4 py-2.5 text-sm border-b-2 -mb-px">Exams</a>
+            <a th:href="@{/academics/exams(tab='grades')}"
+               th:classappend="${tab == 'grades'} ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500'"
+               class="px-4 py-2.5 text-sm border-b-2 -mb-px">Grades</a>
+        </div>
+
+        <!-- Exams tab -->
+        <div th:if="${tab == 'exams'}">
+            <div class="m-5 bg-sky-50 border border-sky-100 text-sky-800 text-sm rounded-xl px-4 py-3">
+                <b>Out Of:</b> what the academic department has agreed all exams will be out of, e.g. 50 or 100, per paper.
+                <b>Percentage:</b> how much the paper contributes when generating report cards with multiple exams.
+            </div>
+            <div class="px-5 pb-4 flex justify-end">
+                <button @click="addExam = true"
+                        class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">+ Add Exam</button>
+            </div>
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-6 py-3">#</th>
+                    <th class="px-4 py-3">Exam Name</th>
+                    <th class="px-4 py-3">Term</th>
+                    <th class="px-4 py-3">Year</th>
+                    <th class="px-4 py-3">Out Of</th>
+                    <th class="px-4 py-3">Percentage</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="e, it : ${exams}" class="border-b border-slate-50 hover:bg-slate-50/60">
+                    <td class="px-6 py-3 text-slate-400" th:text="${it.count}">1</td>
+                    <td class="px-4 py-3 font-semibold text-slate-700" th:text="${e.name}">MidTerm</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${e.term.name}">Term 2</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${e.term.academicYear.year}">2026</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${e.outOf}">100</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${#numbers.formatDecimal(e.percentage, 1, 0)} + '%'">100%</td>
+                    <td class="px-4 py-3 text-right">
+                        <form th:action="@{'/academics/exams/' + ${e.id} + '/delete'}" method="post" class="inline"
+                              onsubmit="return confirm('Delete this exam and all its marks?')">
+                            <button type="submit" class="p-1.5 text-red-400 hover:text-red-600" title="Delete">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(exams)}">
+                    <td colspan="7" class="px-6 py-12 text-center text-slate-400">No exams defined yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Grades tab -->
+        <div th:if="${tab == 'grades'}">
+            <div class="px-5 py-4 flex justify-end">
+                <button @click="addGrade = true"
+                        class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">+ Add Grade</button>
+            </div>
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-6 py-3">Grade</th>
+                    <th class="px-4 py-3">Min Score</th>
+                    <th class="px-4 py-3">Max Score</th>
+                    <th class="px-4 py-3">Remark</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="g : ${gradeBands}" class="border-b border-slate-50 hover:bg-slate-50/60">
+                    <td class="px-6 py-3 font-bold text-slate-700" th:text="${g.grade}">EE</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${g.minScore}">80</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${g.maxScore}">100</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${g.remark}">Exceeding Expectation</td>
+                    <td class="px-4 py-3 text-right">
+                        <form th:action="@{'/academics/grades/' + ${g.id} + '/delete'}" method="post" class="inline">
+                            <button type="submit" class="p-1.5 text-red-400 hover:text-red-600" title="Delete">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(gradeBands)}">
+                    <td colspan="5" class="px-6 py-12 text-center text-slate-400">No grade bands defined yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add exam modal -->
+    <div x-show="addExam" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+         @click.self="addExam = false" @keydown.escape.window="addExam = false">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+            <h3 class="font-bold text-lg text-slate-800">Add Exam</h3>
+            <form th:action="@{/academics/exams}" method="post" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Exam name</label>
+                    <input type="text" name="name" required placeholder="e.g. MidTerm"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Term</label>
+                    <select name="termId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option th:each="t : ${terms}" th:value="${t.id}"
+                                th:text="${t.name} + ' ' + ${t.academicYear.year}"
+                                th:selected="${t.current}"></option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Out of</label>
+                        <input type="number" name="outOf" value="100" min="1" required
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Percentage</label>
+                        <input type="number" name="percentage" value="100" min="1" max="100" step="0.01" required
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="addExam = false"
+                            class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                    <button type="submit"
+                            class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold">Add exam</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add grade modal -->
+    <div x-show="addGrade" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+         @click.self="addGrade = false" @keydown.escape.window="addGrade = false">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+            <h3 class="font-bold text-lg text-slate-800">Add Grade Band</h3>
+            <form th:action="@{/academics/grades}" method="post" class="mt-4 space-y-4">
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Grade</label>
+                        <input type="text" name="grade" required placeholder="EE"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Min</label>
+                        <input type="number" name="minScore" min="0" max="100" required
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Max</label>
+                        <input type="number" name="maxScore" min="0" max="100" required
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Remark</label>
+                    <input type="text" name="remark" placeholder="e.g. Exceeding Expectation"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="addGrade = false"
+                            class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                    <button type="submit"
+                            class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold">Add grade</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>
