@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Staff Profile</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6 flex items-center gap-3">
+        <a th:href="@{/staff}" class="text-slate-400 hover:text-slate-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+        </a>
+        <div class="flex-1">
+            <h2 class="text-2xl font-bold text-slate-800" th:text="${staff.name}">Staff Name</h2>
+            <p class="text-slate-500 mt-1" th:text="${staff.staffRole}">Teacher</p>
+        </div>
+        <a th:href="@{'/staff/' + ${staff.id} + '/edit'}"
+           class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold hover:bg-brand-600">Edit</a>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <div class="w-24 h-24 mx-auto rounded-full bg-brand-800 text-white text-3xl font-bold flex items-center justify-center"
+                 th:text="${staff.initials()}">AK</div>
+            <h3 class="font-bold text-lg mt-4" th:text="${staff.name}">Name</h3>
+            <span class="inline-block text-xs font-medium bg-brand-50 text-brand-700 border border-brand-100 rounded-full px-2.5 py-0.5 mt-1"
+                  th:text="${staff.staffRole}">Teacher</span>
+            <div class="mt-4 pt-4 border-t border-slate-100">
+                <span th:classappend="${staff.status.name() == 'ACTIVE'} ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'"
+                      class="inline-block text-xs font-medium rounded-full px-2.5 py-0.5"
+                      th:text="${staff.status}">ACTIVE</span>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-8">
+            <h3 class="font-semibold text-slate-800 mb-5">Staff Details</h3>
+            <dl class="grid sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+                <div><dt class="text-slate-400">ID / Passport</dt><dd class="font-medium mt-0.5 font-mono" th:text="${staff.idPassport}"></dd></div>
+                <div><dt class="text-slate-400">Gender</dt><dd class="font-medium mt-0.5" th:text="${staff.gender}"></dd></div>
+                <div><dt class="text-slate-400">Employment</dt><dd class="font-medium mt-0.5" th:text="${staff.employmentType.name() == 'TEACHING' ? 'Teaching' : 'Non-Teaching'}"></dd></div>
+                <div><dt class="text-slate-400">TSC No</dt><dd class="font-medium mt-0.5" th:text="${staff.tscNo != null ? staff.tscNo : '—'}"></dd></div>
+                <div><dt class="text-slate-400">Phone</dt><dd class="font-medium mt-0.5 font-mono" th:text="${staff.phone != null ? staff.phone : '—'}"></dd></div>
+                <div><dt class="text-slate-400">Email</dt><dd class="font-medium mt-0.5" th:text="${staff.email != null ? staff.email : '—'}"></dd></div>
+                <div><dt class="text-slate-400">Hire date</dt><dd class="font-medium mt-0.5" th:text="${staff.hireDate != null ? #temporals.format(staff.hireDate, 'd MMM yyyy') : '—'}"></dd></div>
+                <div th:if="${staff.exitDate != null}">
+                    <dt class="text-slate-400">Exit date</dt>
+                    <dd class="font-medium mt-0.5" th:text="${#temporals.format(staff.exitDate, 'd MMM yyyy')} + (${staff.exitRemarks != null} ? ' — ' + ${staff.exitRemarks} : '')"></dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+</main>
+</body>
+</html>

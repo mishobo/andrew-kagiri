@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Class List</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Class List</h2>
+        <p class="text-slate-500 mt-1">Students per class — pick a class to see its roster</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-6">
+        <form th:action="@{/students/class-list}" method="get" class="flex flex-wrap gap-2">
+            <a th:each="c : ${classes}"
+               th:href="@{/students/class-list(classId=${c.id})}"
+               th:classappend="${selectedClass != null && selectedClass.id == c.id} ? 'bg-brand-700 text-white border-brand-700' : 'text-slate-600 border-slate-200 hover:bg-slate-50'"
+               class="text-sm font-medium border rounded-full px-4 py-1.5" th:text="${c.name}">GRADE 1</a>
+        </form>
+    </div>
+
+    <div th:if="${selectedClass == null}" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div th:each="c : ${byClass}" class="bg-white rounded-2xl border border-slate-200 p-6">
+            <div class="text-sm text-slate-500" th:text="${c.className}">GRADE 1</div>
+            <div class="text-3xl font-bold text-slate-800 mt-2" th:text="${c.count}">31</div>
+            <div class="text-xs text-slate-400">students</div>
+        </div>
+    </div>
+
+    <div th:if="${selectedClass != null}" class="bg-white rounded-2xl border border-slate-200">
+        <div class="p-5 flex items-center justify-between">
+            <h3 class="font-semibold text-slate-800"
+                th:text="${selectedClass.name} + ' — ' + ${#lists.size(roster)} + ' students'">GRADE 1</h3>
+            <a th:href="@{/students/id-cards(classId=${selectedClass.id})}"
+               class="text-sm font-semibold text-brand-600 hover:underline">Print ID cards</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-6 py-3">#</th>
+                    <th class="px-4 py-3">ADM No</th>
+                    <th class="px-4 py-3">Name</th>
+                    <th class="px-4 py-3">Gender</th>
+                    <th class="px-4 py-3">Stream</th>
+                    <th class="px-4 py-3">Category</th>
+                    <th class="px-4 py-3">Guardian Phone</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s, it : ${roster}" class="border-b border-slate-50 hover:bg-slate-50/60">
+                    <td class="px-6 py-3 text-slate-400" th:text="${it.count}">1</td>
+                    <td class="px-4 py-3 font-mono font-semibold text-brand-600">
+                        <a th:href="@{'/students/' + ${s.id}}" class="hover:underline" th:text="${s.admNo}"></a>
+                    </td>
+                    <td class="px-4 py-3 font-medium text-slate-700" th:text="${s.name}"></td>
+                    <td class="px-4 py-3"><span th:replace="~{fragments/ui :: gender(${s.gender})}"></span></td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${s.stream != null ? s.stream.name : '—'}"></td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${s.category}"></td>
+                    <td class="px-4 py-3 text-slate-600 font-mono text-xs" th:text="${s.guardianPhone}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(roster)}">
+                    <td colspan="7" class="px-6 py-12 text-center text-slate-400">No students in this class.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

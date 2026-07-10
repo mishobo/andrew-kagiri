@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title th:text="${student != null ? 'Edit Student' : 'Admit Pupil'}">Admit Pupil</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div class="mb-6 flex items-center gap-3">
+        <a th:href="@{/students}" class="text-slate-400 hover:text-slate-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+        </a>
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800" th:text="${student != null ? 'Edit Student' : 'Admit Pupil'}">Admit Pupil</h2>
+            <p class="text-slate-500 mt-1" th:if="${student != null}"
+               th:text="${student.admNo} + ' — ' + ${student.name}"></p>
+            <p class="text-slate-500 mt-1" th:if="${student == null}">The admission number is generated automatically.</p>
+        </div>
+    </div>
+
+    <form th:action="${student != null ? '/students/' + student.id : '/students'}"
+          th:object="${form}" method="post"
+          class="bg-white rounded-2xl border border-slate-200 p-8 max-w-3xl space-y-6">
+
+        <div class="grid sm:grid-cols-2 gap-5">
+            <div class="sm:col-span-2">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Full name</label>
+                <input type="text" th:field="*{name}" placeholder="e.g. MEGAN NYAWIRA NJOROGE"
+                       class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+                <p th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="text-xs text-red-600 mt-1"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Gender</label>
+                <select th:field="*{gender}" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="">Select gender</option>
+                    <option value="MALE">Male</option>
+                    <option value="FEMALE">Female</option>
+                </select>
+                <p th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}" class="text-xs text-red-600 mt-1"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Date of birth</label>
+                <input type="date" th:field="*{dateOfBirth}"
+                       class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Class</label>
+                <select th:field="*{classId}" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="">Select class</option>
+                    <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"></option>
+                </select>
+                <p th:if="${#fields.hasErrors('classId')}" th:errors="*{classId}" class="text-xs text-red-600 mt-1"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Stream</label>
+                <select th:field="*{streamId}" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="">No stream</option>
+                    <optgroup th:each="c : ${classes}" th:label="${c.name}">
+                        <option th:each="st : ${streams.get(c.id)}" th:value="${st.id}"
+                                th:text="${c.name} + ' — ' + ${st.name}"></option>
+                    </optgroup>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Category</label>
+                <select th:field="*{category}" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="DAY">Day</option>
+                    <option value="BOARDING">Boarding</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Admission date</label>
+                <input type="date" th:field="*{admissionDate}"
+                       class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">UPI / NEMIS No <span class="text-slate-400">(optional)</span></label>
+                <input type="text" th:field="*{upiNo}"
+                       class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Guardian name</label>
+                <input type="text" th:field="*{guardianName}"
+                       class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Guardian phone</label>
+                <input type="text" th:field="*{guardianPhone}" placeholder="e.g. 0712345678"
+                       class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2">
+            <a th:href="@{/students}"
+               class="px-5 py-2.5 text-sm rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50">Cancel</a>
+            <button type="submit"
+                    class="px-5 py-2.5 text-sm rounded-lg bg-brand-700 text-white font-semibold hover:bg-brand-600"
+                    th:text="${student != null ? 'Save changes' : 'Admit pupil'}">Save</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

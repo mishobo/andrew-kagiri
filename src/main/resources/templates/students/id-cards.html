@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>ID Cards</title>
+    <style>
+        @media print {
+            aside, header, .no-print { display: none !important; }
+            main { padding: 0 !important; }
+            .id-card { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+<main layout:fragment="content">
+    <div class="mb-6 flex flex-wrap items-center gap-4 no-print">
+        <div class="flex-1">
+            <h2 class="text-2xl font-bold text-slate-800">Student ID Cards</h2>
+            <p class="text-slate-500 mt-1">Select a class, then print</p>
+        </div>
+        <form th:action="@{/students/id-cards}" method="get" class="flex items-center gap-3">
+            <select name="classId" onchange="this.form.submit()"
+                    class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                <option value="">Select class</option>
+                <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"
+                        th:selected="${selectedClassId != null && selectedClassId == c.id}"></option>
+            </select>
+        </form>
+        <button onclick="window.print()" th:if="${!#lists.isEmpty(cardStudents)}"
+                class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">
+            Print
+        </button>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div th:each="s : ${cardStudents}"
+             class="id-card bg-white rounded-xl border-2 border-brand-800 overflow-hidden w-full max-w-sm">
+            <div class="bg-brand-800 text-white px-4 py-2.5">
+                <div class="font-bold text-sm leading-tight" th:text="${currentUser.schoolName}">School Name</div>
+                <div class="text-[10px] text-white/70 uppercase tracking-widest">Student Identity Card</div>
+            </div>
+            <div class="p-4 flex gap-4">
+                <div class="w-20 h-24 bg-slate-100 rounded-lg flex items-center justify-center text-2xl font-bold text-brand-700 shrink-0"
+                     th:text="${s.initials()}">MN</div>
+                <dl class="text-xs space-y-1.5 min-w-0">
+                    <div><dt class="text-slate-400 uppercase text-[9px] tracking-wide">Name</dt>
+                        <dd class="font-bold text-slate-800" th:text="${s.name}">NAME</dd></div>
+                    <div><dt class="text-slate-400 uppercase text-[9px] tracking-wide">ADM No</dt>
+                        <dd class="font-mono font-semibold" th:text="${s.admNo}">FLC-000101</dd></div>
+                    <div><dt class="text-slate-400 uppercase text-[9px] tracking-wide">Class</dt>
+                        <dd th:text="${s.schoolClass.name} + (${s.stream != null} ? ' (' + ${s.stream.name} + ')' : '')">GRADE 6</dd></div>
+                    <div><dt class="text-slate-400 uppercase text-[9px] tracking-wide">Guardian Contact</dt>
+                        <dd class="font-mono" th:text="${s.guardianPhone != null ? s.guardianPhone : '—'}">07...</dd></div>
+                </dl>
+            </div>
+            <div class="px-4 pb-3 text-[9px] text-slate-400 border-t border-slate-100 pt-2">
+                If found, return to the school. Code: <span th:text="${currentUser.schoolCode}">350</span>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${#lists.isEmpty(cardStudents)}" class="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
+        Select a class above to generate ID cards.
+    </div>
+</main>
+</body>
+</html>

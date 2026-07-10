@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Staff</title>
+</head>
+<body>
+<main layout:fragment="content"
+      th:with="extra=${(param.q != null ? '&q=' + param.q[0] : '') +
+                       (param.role != null ? '&role=' + param.role[0] : '') +
+                       (param.gender != null ? '&gender=' + param.gender[0] : '') +
+                       (param.employmentType != null ? '&employmentType=' + param.employmentType[0] : '') +
+                       (param.size != null ? '&size=' + param.size[0] : '')}">
+
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Staff</h2>
+        <p class="text-slate-500 mt-1">Manage staff records and assignments</p>
+    </div>
+
+    <!-- Stats header -->
+    <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4 mb-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 flex items-start justify-between">
+            <div>
+                <div class="text-sm text-slate-500">Total Staff</div>
+                <div class="text-3xl font-bold text-slate-800 mt-2" th:text="${stats.total}">0</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
+            </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 flex items-start justify-between">
+            <div>
+                <div class="text-sm text-slate-500">Male / Female</div>
+                <div class="text-3xl font-bold mt-2">
+                    <span class="text-blue-600" th:text="${stats.male}">0</span>
+                    <span class="text-slate-300">/</span>
+                    <span class="text-pink-600" th:text="${stats.female}">0</span>
+                </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 019.374 21c-2.331 0-4.512-.645-6.374-1.766z"/></svg>
+            </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 flex items-start justify-between">
+            <div>
+                <div class="text-sm text-slate-500">Teaching / Non-Teaching</div>
+                <div class="text-3xl font-bold mt-2">
+                    <span class="text-brand-600" th:text="${stats.teaching}">0</span>
+                    <span class="text-slate-300">/</span>
+                    <span class="text-orange-500" th:text="${stats.nonTeaching}">0</span>
+                </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0M12 12.75h.008v.008H12v-.008z"/></svg>
+            </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-6">
+            <div class="text-sm text-slate-500 mb-3">By Role</div>
+            <div class="flex flex-wrap gap-1.5">
+                <span th:each="r, it : ${stats.byRole}" th:if="${it.index < 6}"
+                      class="text-xs border border-slate-200 rounded-full px-2 py-0.5 text-slate-600"
+                      th:text="${r.role} + ': ' + ${r.count}">Teacher: 20</span>
+                <span th:if="${#lists.size(stats.byRole) > 6}"
+                      class="text-xs bg-slate-100 rounded-full px-2 py-0.5 text-slate-500"
+                      th:text="'+' + ${#lists.size(stats.byRole) - 6} + ' more'"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table card -->
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="p-5 flex flex-wrap items-center gap-3">
+            <form th:action="@{/staff}" method="get" class="flex flex-wrap items-center gap-3 flex-1">
+                <label class="flex items-center gap-2 text-sm text-slate-500">
+                    Show
+                    <select name="size" onchange="this.form.submit()"
+                            class="rounded-lg border border-slate-300 text-sm py-1.5 pl-2 pr-7">
+                        <option th:each="s : ${ {10, 25, 50, 100} }" th:value="${s}" th:text="${s}"
+                                th:selected="${param.size != null && param.size[0] == s.toString()}"></option>
+                    </select>
+                    per page
+                </label>
+                <div class="relative">
+                    <svg class="w-4 h-4 absolute left-3 top-2.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+                    <input type="text" name="q" th:value="${param.q}" placeholder="Search name, ID, email"
+                           class="pl-9 rounded-lg border border-slate-300 text-sm py-2 w-52">
+                </div>
+                <select name="role" onchange="this.form.submit()"
+                        class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option value="">All Roles</option>
+                    <option th:each="r : ${staffRoles}" th:value="${r}" th:text="${r}"
+                            th:selected="${param.role != null && param.role[0] == r}"></option>
+                </select>
+                <select name="gender" onchange="this.form.submit()"
+                        class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option value="">All Gender</option>
+                    <option value="MALE" th:selected="${param.gender != null && param.gender[0] == 'MALE'}">Male</option>
+                    <option value="FEMALE" th:selected="${param.gender != null && param.gender[0] == 'FEMALE'}">Female</option>
+                </select>
+                <select name="employmentType" onchange="this.form.submit()"
+                        class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option value="">All Employment</option>
+                    <option value="TEACHING" th:selected="${param.employmentType != null && param.employmentType[0] == 'TEACHING'}">Teaching</option>
+                    <option value="NON_TEACHING" th:selected="${param.employmentType != null && param.employmentType[0] == 'NON_TEACHING'}">Non-Teaching</option>
+                </select>
+            </form>
+            <a th:href="@{/staff/export} + '?x=1' + ${extra}"
+               class="flex items-center gap-1.5 border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">CSV</a>
+            <a th:href="@{/staff/new}"
+               class="flex items-center gap-1.5 bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                Add Staff
+            </a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-6 py-3">#</th>
+                    <th class="px-4 py-3">ID/Passport</th>
+                    <th class="px-4 py-3">Name</th>
+                    <th class="px-4 py-3">Gender</th>
+                    <th class="px-4 py-3">System Role</th>
+                    <th class="px-4 py-3">Phone</th>
+                    <th class="px-4 py-3">Email</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s, it : ${staffPage.content}" class="border-b border-slate-50 hover:bg-slate-50/60"
+                    x-data="{ formerModal: false }">
+                    <td class="px-6 py-3 text-slate-400" th:text="${staffPage.number * staffPage.size + it.count}">1</td>
+                    <td class="px-4 py-3">
+                        <a th:href="@{'/staff/' + ${s.id}}" class="font-semibold text-brand-600 hover:underline font-mono"
+                           th:text="${s.idPassport}">25448897</a>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 text-xs font-semibold flex items-center justify-center shrink-0"
+                                 th:text="${s.initials()}">AK</div>
+                            <span class="font-medium text-slate-700" th:text="${s.name}">Staff Name</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3"><span th:replace="~{fragments/ui :: gender(${s.gender})}"></span></td>
+                    <td class="px-4 py-3">
+                        <span th:classappend="${s.employmentType.name() == 'TEACHING'} ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-sky-50 text-sky-700 border-sky-200'"
+                              class="inline-block text-xs font-medium border rounded-full px-2.5 py-0.5"
+                              th:text="${s.staffRole}">Teacher</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-600 font-mono text-xs" th:text="${s.phone}">0712345678</td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${s.email}">email</td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center justify-end gap-1 text-slate-400">
+                            <a th:href="@{'/staff/' + ${s.id}}" title="View" class="p-1.5 hover:text-brand-600">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            </a>
+                            <a th:href="@{'/staff/' + ${s.id} + '/edit'}" title="Edit" class="p-1.5 hover:text-brand-600">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/></svg>
+                            </a>
+                            <button type="button" title="Mark as former staff" @click="formerModal = true"
+                                    class="p-1.5 hover:text-amber-600">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 10.5h-6m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z"/></svg>
+                            </button>
+                            <form th:action="@{'/staff/' + ${s.id} + '/delete'}" method="post"
+                                  onsubmit="return confirm('Delete this staff member? This cannot be undone.')">
+                                <button type="submit" title="Delete" class="p-1.5 text-red-400 hover:text-red-600">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Former staff modal -->
+                        <div x-show="formerModal" x-cloak
+                             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+                             @click.self="formerModal = false" @keydown.escape.window="formerModal = false">
+                            <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 text-left">
+                                <h3 class="font-bold text-lg text-slate-800">Mark as former staff</h3>
+                                <p class="text-sm text-slate-500 mt-1" th:text="${s.name}"></p>
+                                <form th:action="@{'/staff/' + ${s.id} + '/former'}" method="post" class="mt-4 space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 mb-1">Exit date</label>
+                                        <input type="date" name="date" required th:value="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"
+                                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 mb-1">Remarks</label>
+                                        <input type="text" name="remarks" placeholder="Optional"
+                                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                    </div>
+                                    <div class="flex justify-end gap-2">
+                                        <button type="button" @click="formerModal = false"
+                                                class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50">Cancel</button>
+                                        <button type="submit"
+                                                class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold hover:bg-brand-600">Confirm</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${staffPage.isEmpty()}">
+                    <td colspan="8" class="px-6 py-12 text-center text-slate-400">No staff found.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:replace="~{fragments/ui :: pagination(${staffPage}, '/staff', ${extra})}"></div>
+    </div>
+</main>
+</body>
+</html>

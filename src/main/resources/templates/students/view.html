@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Student Profile</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6 flex items-center gap-3">
+        <a th:href="@{/students}" class="text-slate-400 hover:text-slate-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+        </a>
+        <div class="flex-1">
+            <h2 class="text-2xl font-bold text-slate-800" th:text="${student.name}">STUDENT NAME</h2>
+            <p class="text-slate-500 mt-1 font-mono" th:text="${student.admNo}">FLC-000101</p>
+        </div>
+        <a th:href="@{'/students/' + ${student.id} + '/edit'}"
+           class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold hover:bg-brand-600">Edit</a>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <div class="w-24 h-24 mx-auto rounded-full bg-brand-800 text-white text-3xl font-bold flex items-center justify-center"
+                 th:text="${student.initials()}">MN</div>
+            <h3 class="font-bold text-lg mt-4" th:text="${student.name}">Name</h3>
+            <span th:replace="~{fragments/ui :: gender(${student.gender})}"></span>
+            <div class="mt-4 pt-4 border-t border-slate-100 text-sm text-slate-500">
+                <div th:text="${student.schoolClass.name} + (${student.stream != null} ? ' (' + ${student.stream.name} + ')' : '')">GRADE 6 (BLUE)</div>
+                <span th:classappend="${student.status.name() == 'ACTIVE'} ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'"
+                      class="inline-block text-xs font-medium rounded-full px-2.5 py-0.5 mt-2"
+                      th:text="${student.status}">ACTIVE</span>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-8">
+            <h3 class="font-semibold text-slate-800 mb-5">Student Details</h3>
+            <dl class="grid sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+                <div><dt class="text-slate-400">Admission No</dt><dd class="font-medium mt-0.5 font-mono" th:text="${student.admNo}"></dd></div>
+                <div><dt class="text-slate-400">Admission date</dt><dd class="font-medium mt-0.5" th:text="${#temporals.format(student.admissionDate, 'd MMM yyyy')}"></dd></div>
+                <div><dt class="text-slate-400">Date of birth</dt><dd class="font-medium mt-0.5" th:text="${student.dateOfBirth != null ? #temporals.format(student.dateOfBirth, 'd MMM yyyy') : '—'}"></dd></div>
+                <div><dt class="text-slate-400">Category</dt><dd class="font-medium mt-0.5" th:text="${student.category}"></dd></div>
+                <div><dt class="text-slate-400">UPI / NEMIS</dt><dd class="font-medium mt-0.5" th:text="${student.upiNo != null ? student.upiNo : '—'}"></dd></div>
+                <div><dt class="text-slate-400">Guardian</dt><dd class="font-medium mt-0.5" th:text="${student.guardianName != null ? student.guardianName : '—'}"></dd></div>
+                <div><dt class="text-slate-400">Guardian phone</dt><dd class="font-medium mt-0.5 font-mono" th:text="${student.guardianPhone != null ? student.guardianPhone : '—'}"></dd></div>
+                <div th:if="${student.exitDate != null}">
+                    <dt class="text-slate-400">Exit date</dt>
+                    <dd class="font-medium mt-0.5" th:text="${#temporals.format(student.exitDate, 'd MMM yyyy')} + (${student.exitRemarks != null} ? ' — ' + ${student.exitRemarks} : '')"></dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+</main>
+</body>
+</html>

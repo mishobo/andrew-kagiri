@@ -6,11 +6,15 @@ import com.school.domain.core.School;
 import com.school.domain.core.SchoolClass;
 import com.school.domain.core.Stream;
 import com.school.domain.core.User;
+import com.school.domain.staff.Staff;
+import com.school.domain.student.Student;
 import com.school.repository.core.RoleRepository;
 import com.school.repository.core.SchoolClassRepository;
 import com.school.repository.core.SchoolRepository;
 import com.school.repository.core.StreamRepository;
 import com.school.repository.core.UserRepository;
+import com.school.repository.staff.StaffRepository;
+import com.school.repository.student.StudentRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -21,11 +25,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
+import java.util.Random;
 
 /**
- * Seeds a demo school so every screen renders with data. Idempotent: skipped
- * when the demo school code already exists. Grows with each phase.
+ * Seeds a demo school so every screen renders with data. Idempotent and
+ * incremental: each section is skipped when its data already exists, so new
+ * phases can extend the demo data on existing databases. Grows with each phase.
  */
 @Component
 @ConditionalOnProperty(name = "app.seed-demo", havingValue = "true")
@@ -35,23 +40,43 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     public static final String DEMO_SCHOOL_CODE = "350";
 
+    private static final List<String> MALE_NAMES = List.of(
+            "Brian", "Kevin", "Dennis", "Collins", "Victor", "Ian", "Joel", "Levy", "Lemuel", "Jeff",
+            "Samuel", "Daniel", "Elijah", "Emmanuel", "Festus", "George", "Hillary", "Isaac", "James", "Kelvin");
+    private static final List<String> FEMALE_NAMES = List.of(
+            "Faith", "Mercy", "Joy", "Trisha", "Megan", "Cynthia", "Diana", "Esther", "Gladys", "Hannah",
+            "Irene", "Janet", "Catherine", "Lilian", "Miriam", "Naomi", "Purity", "Ruth", "Sarah", "Tabitha");
+    private static final List<String> MIDDLE_NAMES = List.of(
+            "Nyawira", "Njeri", "Muriuki", "Waweru", "Ndiangui", "Mutethia", "Mwangi", "Wanjiru", "Kamau",
+            "Otieno", "Odhiambo", "Wafula", "Kiptoo", "Cherono", "Wambui", "Nyaguthi", "Gachigi", "Karanja",
+            "Onyango", "Mutua");
+    private static final List<String> SURNAMES = List.of(
+            "Njoroge", "Mumbi", "Kamau", "Muchiri", "Nelima", "Maina", "Ochieng", "Barasa", "Koech",
+            "Langat", "Mwende", "Nduta", "Wambui", "Githinji", "Omondi", "Simiyu", "Rotich", "Chebet",
+            "Auma", "Makau");
+
     private final SchoolRepository schoolRepository;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final SchoolClassRepository schoolClassRepository;
     private final StreamRepository streamRepository;
+    private final StudentRepository studentRepository;
+    private final StaffRepository staffRepository;
     private final OnboardingService onboardingService;
     private final PasswordEncoder passwordEncoder;
 
     public DemoDataSeeder(SchoolRepository schoolRepository, UserRepository userRepository,
                           RoleRepository roleRepository, SchoolClassRepository schoolClassRepository,
-                          StreamRepository streamRepository, OnboardingService onboardingService,
+                          StreamRepository streamRepository, StudentRepository studentRepository,
+                          StaffRepository staffRepository, OnboardingService onboardingService,
                           PasswordEncoder passwordEncoder) {
         this.schoolRepository = schoolRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.schoolClassRepository = schoolClassRepository;
         this.streamRepository = streamRepository;
+        this.studentRepository = studentRepository;
+        this.staffRepository = staffRepository;
         this.onboardingService = onboardingService;
         this.passwordEncoder = passwordEncoder;
     }
@@ -59,11 +84,19 @@ public class DemoDataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (schoolRepository.existsByCode(DEMO_SCHOOL_CODE)) {
-            return;
+        School school = schoolRepository.findByCode(DEMO_SCHOOL_CODE).orElseGet(this::createSchool);
+        TenantContext.set(school.getId());
+        try {
+            seedCalendarAndClasses();
+            seedStudents();
+            seedStaff();
+        } finally {
+            TenantContext.clear();
         }
-        log.info("Seeding demo school (code {})", DEMO_SCHOOL_CODE);
+    }
 
+    private School createSchool() {
+        log.info("Seeding demo school (code {})", DEMO_SCHOOL_CODE);
         School school = new School();
         school.setCode(DEMO_SCHOOL_CODE);
         school.setName("Fountain Learning Center Nanyuki Ltd");
@@ -74,49 +107,117 @@ public class DemoDataSeeder implements CommandLineRunner {
         school.setMotto("Knowledge is Light");
         school = schoolRepository.save(school);
 
-        Map<String, Role> roles = Map.of(
-                Role.SCHOOL_ADMIN, role(Role.SCHOOL_ADMIN),
-                Role.TEACHER, role(Role.TEACHER),
-                Role.ACCOUNTANT, role(Role.ACCOUNTANT),
-                Role.LIBRARIAN, role(Role.LIBRARIAN));
+        user(school, Role.SCHOOL_ADMIN, "Hussein Mishobo", "admin@fountain.ac.ke", "0721358375");
+        user(school, Role.TEACHER, "Caroline Wanjiru Kamau", "teacher@fountain.ac.ke", "0723697841");
+        user(school, Role.ACCOUNTANT, "Peter Otieno Odhiambo", "accountant@fountain.ac.ke", "0728559055");
+        user(school, Role.LIBRARIAN, "Grace Njeri Mwangi", "librarian@fountain.ac.ke", "0727570270");
+        return school;
+    }
 
-        user(school, roles.get(Role.SCHOOL_ADMIN), "Hussein Mishobo", "admin@fountain.ac.ke", "0721358375");
-        user(school, roles.get(Role.TEACHER), "Caroline Wanjiru Kamau", "teacher@fountain.ac.ke", "0723697841");
-        user(school, roles.get(Role.ACCOUNTANT), "Peter Otieno Odhiambo", "accountant@fountain.ac.ke", "0728559055");
-        user(school, roles.get(Role.LIBRARIAN), "Grace Njeri Mwangi", "librarian@fountain.ac.ke", "0727570270");
-
-        TenantContext.set(school.getId());
-        try {
-            onboardingService.createAcademicCalendar(LocalDate.now().getYear());
-
-            int order = 0;
-            for (String className : OnboardingService.DEFAULT_CLASSES) {
-                SchoolClass schoolClass = new SchoolClass();
-                schoolClass.setName(className);
-                schoolClass.setLevelOrder(order++);
-                schoolClass = schoolClassRepository.save(schoolClass);
-
-                // PP1–Grade 6 run BLUE/YELLOW streams; junior school (7–9) runs a single JS stream
-                List<String> streamNames = schoolClass.getLevelOrder() >= 8
-                        ? List.of("JS") : List.of("BLUE", "YELLOW");
-                for (String streamName : streamNames) {
-                    Stream stream = new Stream();
-                    stream.setSchoolClass(schoolClass);
-                    stream.setName(streamName);
-                    streamRepository.save(stream);
-                }
-            }
-        } finally {
-            TenantContext.clear();
+    private void seedCalendarAndClasses() {
+        if (schoolClassRepository.count() > 0) {
+            return;
         }
-        log.info("Demo school seeded — login admin@fountain.ac.ke / admin123");
+        onboardingService.createAcademicCalendar(LocalDate.now().getYear());
+        int order = 0;
+        for (String className : OnboardingService.DEFAULT_CLASSES) {
+            SchoolClass schoolClass = new SchoolClass();
+            schoolClass.setName(className);
+            schoolClass.setLevelOrder(order++);
+            schoolClass = schoolClassRepository.save(schoolClass);
+
+            // PP1–Grade 6 run BLUE/YELLOW streams; junior school (7–9) runs a single JS stream
+            List<String> streamNames = schoolClass.getLevelOrder() >= 8
+                    ? List.of("JS") : List.of("BLUE", "YELLOW");
+            for (String streamName : streamNames) {
+                Stream stream = new Stream();
+                stream.setSchoolClass(schoolClass);
+                stream.setName(streamName);
+                streamRepository.save(stream);
+            }
+        }
     }
 
-    private Role role(String name) {
-        return roleRepository.findByName(name).orElseThrow();
+    private void seedStudents() {
+        if (studentRepository.count() > 0) {
+            return;
+        }
+        log.info("Seeding demo students");
+        Random random = new Random(2026);
+        int admSeq = 101;
+        for (SchoolClass schoolClass : schoolClassRepository.findAllByOrderByLevelOrder()) {
+            List<Stream> streams = streamRepository.findBySchoolClassIdOrderByName(schoolClass.getId());
+            int classSize = 15 + random.nextInt(8);
+            for (int i = 0; i < classSize; i++) {
+                boolean male = random.nextBoolean();
+                Student student = new Student();
+                student.setAdmNo("FLC-%06d".formatted(admSeq++));
+                student.setName((pick(random, male ? MALE_NAMES : FEMALE_NAMES) + " "
+                        + pick(random, MIDDLE_NAMES) + " " + pick(random, SURNAMES)).toUpperCase());
+                student.setGender(male ? Student.Gender.MALE : Student.Gender.FEMALE);
+                student.setDateOfBirth(LocalDate.now()
+                        .minusYears(4 + schoolClass.getLevelOrder())
+                        .minusDays(random.nextInt(330)));
+                student.setSchoolClass(schoolClass);
+                student.setStream(streams.isEmpty() ? null : streams.get(random.nextInt(streams.size())));
+                student.setCategory(random.nextInt(10) < 2 ? Student.Category.BOARDING : Student.Category.DAY);
+                student.setGuardianName(pick(random, random.nextBoolean() ? FEMALE_NAMES : MALE_NAMES)
+                        + " " + pick(random, MIDDLE_NAMES));
+                student.setGuardianPhone("07" + (10000000 + random.nextInt(89999999)));
+                student.setAdmissionDate(LocalDate.now().minusMonths(random.nextInt(36)));
+                studentRepository.save(student);
+            }
+        }
+        log.info("Seeded {} demo students", studentRepository.count());
     }
 
-    private void user(School school, Role role, String name, String email, String phone) {
+    private void seedStaff() {
+        if (staffRepository.count() > 0) {
+            return;
+        }
+        log.info("Seeding demo staff");
+        Random random = new Random(1450);
+        record Member(String role, Staff.EmploymentType type, int count) {}
+        List<Member> plan = List.of(
+                new Member("Director / Principal", Staff.EmploymentType.TEACHING, 1),
+                new Member("Deputy Principal / Manager", Staff.EmploymentType.TEACHING, 1),
+                new Member("Dean of Studies", Staff.EmploymentType.TEACHING, 1),
+                new Member("Teacher", Staff.EmploymentType.TEACHING, 11),
+                new Member("Secretary", Staff.EmploymentType.NON_TEACHING, 1),
+                new Member("Accountant", Staff.EmploymentType.NON_TEACHING, 1),
+                new Member("Librarian", Staff.EmploymentType.NON_TEACHING, 1),
+                new Member("Head Cook", Staff.EmploymentType.NON_TEACHING, 1),
+                new Member("Cook", Staff.EmploymentType.NON_TEACHING, 2),
+                new Member("Driver", Staff.EmploymentType.NON_TEACHING, 2),
+                new Member("Watchman", Staff.EmploymentType.NON_TEACHING, 1));
+        for (Member member : plan) {
+            for (int i = 0; i < member.count(); i++) {
+                boolean male = random.nextBoolean();
+                Staff staff = new Staff();
+                staff.setIdPassport(String.valueOf(20000000 + random.nextInt(19999999)));
+                staff.setName(pick(random, male ? MALE_NAMES : FEMALE_NAMES) + " "
+                        + pick(random, MIDDLE_NAMES) + " " + pick(random, SURNAMES));
+                staff.setGender(male ? Student.Gender.MALE : Student.Gender.FEMALE);
+                staff.setStaffRole(member.role());
+                staff.setEmploymentType(member.type());
+                staff.setPhone("07" + (10000000 + random.nextInt(89999999)));
+                staff.setEmail(staff.getName().toLowerCase().replace(" ", ".") + "@fountain.ac.ke");
+                if (member.type() == Staff.EmploymentType.TEACHING) {
+                    staff.setTscNo(String.valueOf(300000 + random.nextInt(699999)));
+                }
+                staff.setHireDate(LocalDate.now().minusMonths(6 + random.nextInt(90)));
+                staffRepository.save(staff);
+            }
+        }
+        log.info("Seeded {} demo staff", staffRepository.count());
+    }
+
+    private String pick(Random random, List<String> options) {
+        return options.get(random.nextInt(options.size()));
+    }
+
+    private void user(School school, String roleName, String name, String email, String phone) {
+        Role role = roleRepository.findByName(roleName).orElseThrow();
         User user = new User();
         user.setSchool(school);
         user.setRole(role);

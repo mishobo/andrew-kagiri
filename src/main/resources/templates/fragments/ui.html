@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Flash toast: shows ${toast} then fades -->
+<div th:fragment="toast" th:if="${toast}"
+     x-data="{ show: true }" x-init="setTimeout(() => show = false, 4000)" x-show="show" x-transition
+     class="fixed bottom-6 right-6 bg-brand-800 text-white text-sm px-4 py-3 rounded-xl shadow-lg z-50 flex items-center gap-3">
+    <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <span th:text="${toast}">Saved</span>
+</div>
+
+<!--
+  Pagination footer. Params:
+    page  — Spring Data Page
+    path  — base path e.g. '/students'
+    extra — extra query params string starting with '&' (or '')
+-->
+<div th:fragment="pagination(page, path, extra)" th:if="${page.totalPages > 1}"
+     class="flex items-center justify-between px-6 py-4 border-t border-slate-100 text-sm text-slate-500">
+    <span th:text="'Showing ' + (${page.numberOfElements} == 0 ? 0 : ${page.number * page.size + 1}) +
+                   '–' + (${page.number * page.size + page.numberOfElements}) + ' of ' + ${page.totalElements}">
+    </span>
+    <div class="flex items-center gap-1">
+        <a th:if="${page.hasPrevious()}"
+           th:href="@{${path} + '?page=' + ${page.number - 1} + ${extra}}"
+           class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50">Previous</a>
+        <span class="px-3 py-1.5 rounded-lg bg-brand-700 text-white font-medium"
+              th:text="${page.number + 1}">1</span>
+        <span class="px-1 text-slate-400" th:text="'of ' + ${page.totalPages}">of 5</span>
+        <a th:if="${page.hasNext()}"
+           th:href="@{${path} + '?page=' + ${page.number + 1} + ${extra}}"
+           class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50">Next</a>
+    </div>
+</div>
+
+<!-- Gender badge -->
+<span th:fragment="gender(g)"
+      th:classappend="${g?.name() == 'FEMALE'} ? 'bg-pink-50 text-pink-600 border-pink-200' : 'bg-blue-50 text-blue-600 border-blue-200'"
+      class="inline-block text-xs font-medium border rounded-full px-2.5 py-0.5"
+      th:text="${g?.name() == 'FEMALE' ? 'Female' : 'Male'}">Male</span>
+
+</body>
+</html>

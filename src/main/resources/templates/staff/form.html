@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title th:text="${staff != null ? 'Edit Staff' : 'Add Staff'}">Add Staff</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div class="mb-6 flex items-center gap-3">
+        <a th:href="@{/staff}" class="text-slate-400 hover:text-slate-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+        </a>
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800" th:text="${staff != null ? 'Edit Staff' : 'Add Staff'}">Add Staff</h2>
+            <p class="text-slate-500 mt-1" th:if="${staff != null}" th:text="${staff.name}"></p>
+        </div>
+    </div>
+
+    <form th:action="${staff != null ? '/staff/' + staff.id : '/staff'}"
+          th:object="${form}" method="post"
+          class="bg-white rounded-2xl border border-slate-200 p-8 max-w-3xl space-y-6">
+
+        <div class="grid sm:grid-cols-2 gap-5">
+            <div class="sm:col-span-2">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Full name</label>
+                <input type="text" th:field="*{name}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+                <p th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="text-xs text-red-600 mt-1"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">ID / Passport No</label>
+                <input type="text" th:field="*{idPassport}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+                <p th:if="${#fields.hasErrors('idPassport')}" th:errors="*{idPassport}" class="text-xs text-red-600 mt-1"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Gender</label>
+                <select th:field="*{gender}" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="">Select gender</option>
+                    <option value="MALE">Male</option>
+                    <option value="FEMALE">Female</option>
+                </select>
+                <p th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}" class="text-xs text-red-600 mt-1"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Role</label>
+                <select th:field="*{staffRole}" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                    <option th:each="r : ${staffRoles}" th:value="${r}" th:text="${r}"></option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Employment type</label>
+                <select th:field="*{employmentType}" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                    <option value="TEACHING">Teaching</option>
+                    <option value="NON_TEACHING">Non-Teaching</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Phone</label>
+                <input type="text" th:field="*{phone}" placeholder="e.g. 0712345678"
+                       class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                <input type="email" th:field="*{email}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+                <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="text-xs text-red-600 mt-1"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">TSC No <span class="text-slate-400">(teachers)</span></label>
+                <input type="text" th:field="*{tscNo}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Hire date</label>
+                <input type="date" th:field="*{hireDate}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2">
+            <a th:href="@{/staff}"
+               class="px-5 py-2.5 text-sm rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50">Cancel</a>
+            <button type="submit"
+                    class="px-5 py-2.5 text-sm rounded-lg bg-brand-700 text-white font-semibold hover:bg-brand-600"
+                    th:text="${staff != null ? 'Save changes' : 'Add staff'}">Save</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>
