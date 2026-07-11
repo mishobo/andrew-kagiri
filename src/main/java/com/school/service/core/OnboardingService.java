@@ -101,6 +101,15 @@ public class OnboardingService {
         return school;
     }
 
+    @Transactional
+    public void createAcademicCalendarIfAbsent(int year) {
+        if (academicYearRepository.findAllByOrderByYearDesc().stream()
+                .anyMatch(y -> y.getYear() == year)) {
+            return;
+        }
+        createAcademicCalendar(year);
+    }
+
     /**
      * Standard Kenyan school calendar: Term 1 Jan–Apr, Term 2 May–Aug, Term 3 Sep–Nov.
      * The term containing today's date is marked current.
@@ -108,7 +117,7 @@ public class OnboardingService {
     public void createAcademicCalendar(int year) {
         AcademicYear academicYear = new AcademicYear();
         academicYear.setYear(year);
-        academicYear.setCurrent(true);
+        academicYear.setCurrent(year == LocalDate.now().getYear());
         academicYearRepository.save(academicYear);
 
         LocalDate today = LocalDate.now();

@@ -8,7 +8,6 @@ import com.school.repository.library.BookRepository;
 import com.school.repository.library.StocktakeRepository;
 import com.school.repository.student.StudentRepository;
 import com.school.service.library.LibraryService;
-import com.school.util.CsvExporter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -33,6 +32,7 @@ public class LibraryController {
 
     private final LibraryService libraryService;
     private final BookRepository bookRepository;
+    private final com.school.util.ListExporter listExporter;
     private final BookIssueRepository issueRepository;
     private final StocktakeRepository stocktakeRepository;
     private final AcquisitionRepository acquisitionRepository;
@@ -40,7 +40,9 @@ public class LibraryController {
 
     public LibraryController(LibraryService libraryService, BookRepository bookRepository,
                              BookIssueRepository issueRepository, StocktakeRepository stocktakeRepository,
-                             AcquisitionRepository acquisitionRepository, StudentRepository studentRepository) {
+                             AcquisitionRepository acquisitionRepository, StudentRepository studentRepository,
+                             com.school.util.ListExporter listExporter) {
+        this.listExporter = listExporter;
         this.libraryService = libraryService;
         this.bookRepository = bookRepository;
         this.issueRepository = issueRepository;
@@ -107,10 +109,12 @@ public class LibraryController {
     }
 
     @GetMapping("/books/export")
-    public void exportBooks(HttpServletResponse response) {
+    public void exportBooks(@RequestParam(defaultValue = "csv") String format,
+                            @org.springframework.security.core.annotation.AuthenticationPrincipal com.school.security.AppUserDetails user,
+                            HttpServletResponse response) {
         List<Book> books = bookRepository.findAllByOrderByTitle();
         Map<Long, long[]> stats = libraryService.copyStats(books);
-        CsvExporter.write(response, "books.csv",
+        listExporter.write(response, format, "books", "Books Inventory", user.getSchoolName(),
                 List.of("Title", "Author", "ISBN", "Category", "Class Level", "Price", "Copies", "Available"),
                 books, b -> List.of(b.getTitle(),
                         b.getAuthor() != null ? b.getAuthor() : "",

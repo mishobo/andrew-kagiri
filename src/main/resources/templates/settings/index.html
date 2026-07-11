@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>System Settings</title>
+</head>
+<body>
+<main layout:fragment="content" x-data="{ addUser: false }">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">System Settings</h2>
+        <p class="text-slate-500 mt-1">School profile, academic calendar, classes and user management</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="px-5 pt-4 border-b border-slate-100 flex gap-1 flex-wrap">
+            <a th:each="t : ${ { {'school','School Profile'}, {'academic','Academic Year & Terms'},
+                                {'classes','Classes & Streams'}, {'users','User Management'} } }"
+               th:href="@{/settings(tab=${t[0]})}"
+               th:classappend="${tab == t[0]} ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500'"
+               class="px-3.5 py-2.5 text-sm border-b-2 -mb-px" th:text="${t[1]}"></a>
+        </div>
+
+        <!-- SCHOOL PROFILE -->
+        <div th:if="${tab == 'school'}" class="p-8 max-w-lg">
+            <form th:action="@{/settings/school}" method="post" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">School name</label>
+                    <input type="text" name="name" th:value="${school.name}" required
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Motto</label>
+                    <input type="text" name="motto" th:value="${school.motto}"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">County</label>
+                        <input type="text" name="county" th:value="${school.county}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Phone</label>
+                        <input type="text" name="phone" th:value="${school.phone}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Address</label>
+                    <input type="text" name="address" th:value="${school.address}"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                    <input type="email" name="email" th:value="${school.email}"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="text-xs text-slate-400">School code: <b th:text="${school.code}"></b> (cannot be changed)</div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">Save profile</button>
+            </form>
+        </div>
+
+        <!-- ACADEMIC -->
+        <div th:if="${tab == 'academic'}" class="p-5">
+            <form th:action="@{/settings/years}" method="post" class="flex items-end gap-3 mb-6">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Add academic year</label>
+                    <input type="number" name="year" th:value="${#temporals.createToday().year + 1}" min="2020" max="2100"
+                           class="w-32 rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">
+                    Create year + terms
+                </button>
+            </form>
+
+            <div th:each="y : ${years}" class="mb-6 border border-slate-200 rounded-2xl overflow-hidden">
+                <div class="bg-slate-50 px-5 py-3 flex items-center gap-3">
+                    <span class="font-bold text-slate-700" th:text="${y.year}"></span>
+                    <span th:if="${y.current}" class="text-xs bg-emerald-50 text-emerald-600 rounded-full px-2.5 py-0.5 font-medium">Current year</span>
+                </div>
+                <table class="w-full text-sm">
+                    <tbody>
+                    <tr th:each="t : ${termsByYear.get(y.id)}" class="border-t border-slate-100">
+                        <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${t.name}"></td>
+                        <td class="px-4 py-2.5">
+                            <form th:action="@{'/settings/terms/' + ${t.id} + '/dates'}" method="post"
+                                  class="flex items-center gap-2">
+                                <input type="date" name="startDate" th:value="${t.startDate}"
+                                       class="rounded-lg border border-slate-300 text-xs py-1.5 px-2">
+                                <span class="text-slate-400">–</span>
+                                <input type="date" name="endDate" th:value="${t.endDate}"
+                                       class="rounded-lg border border-slate-300 text-xs py-1.5 px-2">
+                                <button type="submit" class="text-xs font-semibold text-brand-600 hover:underline">Save</button>
+                            </form>
+                        </td>
+                        <td class="px-4 py-2.5">
+                            <span th:if="${t.current}" class="text-xs bg-emerald-50 text-emerald-600 rounded-full px-2.5 py-0.5 font-medium">Current term</span>
+                            <span th:if="${t.closed}" class="text-xs bg-slate-100 text-slate-500 rounded-full px-2.5 py-0.5 font-medium ml-1">Closed</span>
+                        </td>
+                        <td class="px-4 py-2.5 text-right">
+                            <form th:if="${!t.current && !t.closed}" th:action="@{'/settings/terms/' + ${t.id} + '/current'}"
+                                  method="post" class="inline">
+                                <button type="submit" class="text-xs font-semibold text-brand-600 hover:underline">Make current</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- CLASSES -->
+        <div th:if="${tab == 'classes'}" class="p-5">
+            <div class="flex flex-wrap gap-3 mb-6">
+                <form th:action="@{/settings/classes}" method="post" class="flex items-end gap-2">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">New class</label>
+                        <input type="text" name="name" required placeholder="e.g. GRADE 10"
+                               class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+                    </div>
+                    <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Add class</button>
+                </form>
+                <form th:action="@{/settings/streams}" method="post" class="flex items-end gap-2">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Class</label>
+                        <select name="classId" class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                            <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">New stream</label>
+                        <input type="text" name="name" required placeholder="e.g. GREEN"
+                               class="rounded-lg border border-slate-300 text-sm py-2 px-3 w-32">
+                    </div>
+                    <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Add stream</button>
+                </form>
+            </div>
+            <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div th:each="c : ${classes}" class="border border-slate-200 rounded-2xl p-4">
+                    <div class="font-semibold text-slate-700" th:text="${c.name}"></div>
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                        <span th:each="st : ${streamsByClass.get(c.id)}"
+                              class="text-xs bg-brand-50 text-brand-700 border border-brand-100 rounded-full px-2.5 py-0.5"
+                              th:text="${st.name}"></span>
+                        <span th:if="${#lists.isEmpty(streamsByClass.get(c.id))}" class="text-xs text-slate-400">No streams</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- USERS -->
+        <div th:if="${tab == 'users'}" class="p-5">
+            <div class="flex justify-end mb-4">
+                <button @click="addUser = true"
+                        class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">+ Add User</button>
+            </div>
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-5 py-3">Name</th>
+                    <th class="px-4 py-3">Email</th>
+                    <th class="px-4 py-3">Phone</th>
+                    <th class="px-4 py-3">Role</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${users}" class="border-b border-slate-50" x-data="{ reset: false }">
+                    <td class="px-5 py-3 font-medium text-slate-700" th:text="${u.name}"></td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${u.email}"></td>
+                    <td class="px-4 py-3 text-slate-500 font-mono text-xs" th:text="${u.phone}"></td>
+                    <td class="px-4 py-3">
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-100 rounded-full px-2.5 py-0.5"
+                              th:text="${u.role.displayName()}"></span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span th:classappend="${u.active} ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'"
+                              class="text-xs rounded-full px-2.5 py-0.5 font-medium"
+                              th:text="${u.active ? 'Active' : 'Inactive'}"></span>
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <button @click="reset = true" class="text-xs font-semibold text-brand-600 hover:underline mr-2">Reset password</button>
+                        <form th:action="@{'/settings/users/' + ${u.id} + '/toggle'}" method="post" class="inline">
+                            <button type="submit" class="text-xs font-semibold hover:underline"
+                                    th:classappend="${u.active} ? 'text-red-500' : 'text-emerald-600'"
+                                    th:text="${u.active ? 'Deactivate' : 'Activate'}"></button>
+                        </form>
+                        <!-- reset modal -->
+                        <div x-show="reset" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+                             @click.self="reset = false">
+                            <div class="bg-white rounded-2xl shadow-xl w-full max-w-xs p-6 text-left">
+                                <h3 class="font-bold text-slate-800" th:text="'Reset password — ' + ${u.name}"></h3>
+                                <form th:action="@{'/settings/users/' + ${u.id} + '/reset-password'}" method="post" class="mt-4 space-y-3">
+                                    <input type="password" name="password" required minlength="8" placeholder="New password"
+                                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                    <div class="flex justify-end gap-2">
+                                        <button type="button" @click="reset = false"
+                                                class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                                        <button type="submit" class="px-3 py-1.5 text-sm rounded-lg bg-brand-700 text-white font-semibold">Reset</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add user modal -->
+    <div x-show="addUser" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+         @click.self="addUser = false" @keydown.escape.window="addUser = false">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+            <h3 class="font-bold text-lg text-slate-800">Add User</h3>
+            <form th:action="@{/settings/users}" method="post" class="mt-4 space-y-3">
+                <input type="text" name="name" required placeholder="Full name"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="email" name="email" required placeholder="Email"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="text" name="phone" placeholder="Phone"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select name="roleId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option th:each="r : ${roles}" th:value="${r.id}" th:text="${r.displayName()}"></option>
+                </select>
+                <input type="password" name="password" required minlength="8" placeholder="Password (min 8 chars)"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="addUser = false"
+                            class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold">Create user</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

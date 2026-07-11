@@ -8,7 +8,6 @@ import com.school.repository.core.StreamRepository;
 import com.school.repository.student.StudentRepository;
 import com.school.security.AppUserDetails;
 import com.school.service.student.StudentService;
-import com.school.util.CsvExporter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -38,13 +37,16 @@ public class StudentController {
     private final StudentRepository studentRepository;
     private final SchoolClassRepository schoolClassRepository;
     private final StreamRepository streamRepository;
+    private final com.school.util.ListExporter listExporter;
 
     public StudentController(StudentService studentService, StudentRepository studentRepository,
-                             SchoolClassRepository schoolClassRepository, StreamRepository streamRepository) {
+                             SchoolClassRepository schoolClassRepository, StreamRepository streamRepository,
+                             com.school.util.ListExporter listExporter) {
         this.studentService = studentService;
         this.studentRepository = studentRepository;
         this.schoolClassRepository = schoolClassRepository;
         this.streamRepository = streamRepository;
+        this.listExporter = listExporter;
     }
 
     @ModelAttribute("classes")
@@ -203,9 +205,11 @@ public class StudentController {
                        @RequestParam(required = false) Long classId,
                        @RequestParam(required = false) Student.Gender gender,
                        @RequestParam(required = false) Student.Category category,
+                       @RequestParam(defaultValue = "csv") String format,
+                       @org.springframework.security.core.annotation.AuthenticationPrincipal AppUserDetails user,
                        HttpServletResponse response) {
         List<Student> students = studentService.list(Student.Status.ACTIVE, q, classId, gender, category);
-        CsvExporter.write(response, "students.csv",
+        listExporter.write(response, format, "students", "Students List", user.getSchoolName(),
                 List.of("ADM No", "Name", "Gender", "Class", "Stream", "Category", "Guardian", "Phone", "Admitted"),
                 students,
                 s -> List.of(s.getAdmNo(), s.getName(), s.getGender(),

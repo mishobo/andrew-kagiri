@@ -5,7 +5,6 @@ import com.school.domain.student.Student;
 import com.school.dto.staff.StaffForm;
 import com.school.repository.staff.StaffRepository;
 import com.school.service.staff.StaffService;
-import com.school.util.CsvExporter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -29,10 +28,13 @@ public class StaffController {
 
     private final StaffService staffService;
     private final StaffRepository staffRepository;
+    private final com.school.util.ListExporter listExporter;
 
-    public StaffController(StaffService staffService, StaffRepository staffRepository) {
+    public StaffController(StaffService staffService, StaffRepository staffRepository,
+                           com.school.util.ListExporter listExporter) {
         this.staffService = staffService;
         this.staffRepository = staffRepository;
+        this.listExporter = listExporter;
     }
 
     @ModelAttribute("staffRoles")
@@ -144,9 +146,11 @@ public class StaffController {
                        @RequestParam(required = false) String role,
                        @RequestParam(required = false) Student.Gender gender,
                        @RequestParam(required = false) Staff.EmploymentType employmentType,
+                       @RequestParam(defaultValue = "csv") String format,
+                       @org.springframework.security.core.annotation.AuthenticationPrincipal com.school.security.AppUserDetails user,
                        HttpServletResponse response) {
         List<Staff> staff = staffService.list(Staff.Status.ACTIVE, q, role, gender, employmentType);
-        CsvExporter.write(response, "staff.csv",
+        listExporter.write(response, format, "staff", "Staff List", user.getSchoolName(),
                 List.of("ID/Passport", "Name", "Gender", "Role", "Employment", "Phone", "Email", "TSC No"),
                 staff,
                 s -> List.of(s.getIdPassport(), s.getName(), s.getGender(), s.getStaffRole(),

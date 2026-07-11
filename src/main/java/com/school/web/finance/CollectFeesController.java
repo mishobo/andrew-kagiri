@@ -7,7 +7,6 @@ import com.school.repository.finance.FeePaymentRepository;
 import com.school.repository.student.StudentRepository;
 import com.school.service.finance.CollectionService;
 import com.school.service.finance.FeesService;
-import com.school.util.CsvExporter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
@@ -35,6 +34,7 @@ public class CollectFeesController {
 
     private final CollectionService collectionService;
     private final FeesService feesService;
+    private final com.school.util.ListExporter listExporter;
     private final FeePaymentRepository paymentRepository;
     private final StudentRepository studentRepository;
     private final TermRepository termRepository;
@@ -42,7 +42,9 @@ public class CollectFeesController {
 
     public CollectFeesController(CollectionService collectionService, FeesService feesService,
                                  FeePaymentRepository paymentRepository, StudentRepository studentRepository,
-                                 TermRepository termRepository, BankAccountRepository bankAccountRepository) {
+                                 TermRepository termRepository, BankAccountRepository bankAccountRepository,
+                                 com.school.util.ListExporter listExporter) {
+        this.listExporter = listExporter;
         this.collectionService = collectionService;
         this.feesService = feesService;
         this.paymentRepository = paymentRepository;
@@ -99,11 +101,13 @@ public class CollectFeesController {
     @GetMapping("/export")
     public void export(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                       @RequestParam(defaultValue = "csv") String format,
+                       @org.springframework.security.core.annotation.AuthenticationPrincipal com.school.security.AppUserDetails user,
                        HttpServletResponse response) {
         LocalDate effectiveTo = to != null ? to : LocalDate.now();
         LocalDate effectiveFrom = from != null ? from : effectiveTo.minusDays(30);
         List<FeePayment> payments = paymentRepository.findBetween(effectiveFrom, effectiveTo);
-        CsvExporter.write(response, "fee-payments.csv",
+        listExporter.write(response, format, "fee-payments", "Fee Payments", user.getSchoolName(),
                 List.of("Receipt No", "Date", "ADM No", "Student", "Class", "Amount", "Mode", "Reference"),
                 payments, p -> List.of(p.getReceiptNo(), p.getDate(), p.getStudent().getAdmNo(),
                         p.getStudent().getName(), p.getStudent().getSchoolClass().getName(),
