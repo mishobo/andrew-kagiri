@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Stocktake</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Stocktake</h2>
+        <p class="text-slate-500 mt-1">Reconcile physical counts against the catalogue</p>
+    </div>
+
+    <div class="grid lg:grid-cols-5 gap-6">
+        <form th:action="@{/library/stocktake}" method="post"
+              class="lg:col-span-3 bg-white rounded-2xl border border-slate-200">
+            <div class="p-5 flex items-center justify-between border-b border-slate-100">
+                <h3 class="font-semibold text-slate-800">New Stocktake</h3>
+                <button type="submit" class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">
+                    Save stocktake
+                </button>
+            </div>
+            <div class="p-5 border-b border-slate-100">
+                <input type="text" name="notes" placeholder="Notes (e.g. End of Term 2 count)"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                    <th class="px-5 py-3">Title</th>
+                    <th class="px-4 py-3 text-center">Expected</th>
+                    <th class="px-4 py-3 w-32 text-center">Counted</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="b : ${books}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${b.title}"></td>
+                    <td class="px-4 py-2.5 text-center text-slate-500" th:text="${copyStats.get(b.id)[0]}"></td>
+                    <td class="px-4 py-2.5 text-center">
+                        <input type="number" th:name="'counted_' + ${b.id}" min="0"
+                               th:placeholder="${copyStats.get(b.id)[0]}"
+                               class="w-20 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-center">
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(books)}">
+                    <td colspan="3" class="px-6 py-12 text-center text-slate-400">No books to count.</td>
+                </tr>
+                </tbody>
+            </table>
+        </form>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 h-fit">
+            <div class="p-5 border-b border-slate-100"><h3 class="font-semibold text-slate-800">Past Stocktakes</h3></div>
+            <div th:if="${#lists.isEmpty(history)}" class="p-10 text-center text-slate-400">No stocktakes yet.</div>
+            <div th:each="st : ${history}" class="border-b border-slate-50 p-5">
+                <div class="flex items-center justify-between">
+                    <div class="font-medium text-slate-700" th:text="${#temporals.format(st.takenOn, 'd MMM yyyy')}"></div>
+                    <div class="text-xs text-slate-400" th:text="${#lists.size(st.items)} + ' titles'"></div>
+                </div>
+                <div class="text-xs text-slate-500 mt-0.5" th:text="${st.notes}"></div>
+                <div class="mt-2 space-y-1">
+                    <div th:each="item : ${st.items}" th:if="${item.variance() != 0}"
+                         class="flex justify-between text-xs">
+                        <span class="text-slate-600" th:text="${item.book.title}"></span>
+                        <span th:classappend="${item.variance() < 0} ? 'text-red-600' : 'text-emerald-600'"
+                              class="font-semibold"
+                              th:text="${item.variance() > 0 ? '+' + item.variance() : item.variance()}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

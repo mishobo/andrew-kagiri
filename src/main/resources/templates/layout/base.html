@@ -140,12 +140,23 @@
                 <span x-show="sidebarOpen" x-cloak th:text="${item[0]}"></span>
             </a>
 
-            <a sec:authorize="hasAnyRole('SCHOOL_ADMIN','LIBRARIAN')"
-               th:href="@{/coming-soon(module='Library Manager')}"
-               class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-600 hover:bg-brand-50 hover:text-brand-700">
-                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
-                <span x-show="sidebarOpen" x-cloak>Library Manager</span>
-            </a>
+            <div sec:authorize="hasAnyRole('SCHOOL_ADMIN','LIBRARIAN')" x-data="{ groupOpen: false }">
+                <button @click="groupOpen = !groupOpen"
+                        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-600 hover:bg-brand-50 hover:text-brand-700">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+                    <span x-show="sidebarOpen" x-cloak class="flex-1 text-left">Library Manager</span>
+                    <svg x-show="sidebarOpen" x-cloak class="w-4 h-4 transition-transform" :class="groupOpen && 'rotate-180'"
+                         fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+                </button>
+                <div x-show="groupOpen && sidebarOpen" x-cloak class="ml-8 mt-1 space-y-0.5 text-[13px]">
+                    <a th:href="@{/library}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Dashboard</a>
+                    <a th:href="@{/library/books}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Books Inventory</a>
+                    <a th:href="@{/library/circulation}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Book Circulation</a>
+                    <a th:href="@{/library/reports}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Reports</a>
+                    <a th:href="@{/library/stocktake}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Stocktake</a>
+                    <a th:href="@{/library/acquisitions}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Acquisitions</a>
+                </div>
+            </div>
 
             <th:block sec:authorize="hasAnyRole('SCHOOL_ADMIN','ACCOUNTANT')">
                 <a th:each="item : ${ {

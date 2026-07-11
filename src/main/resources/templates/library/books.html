@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Books Inventory</title>
+</head>
+<body>
+<main layout:fragment="content" x-data="{ addBook: false }">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Books Inventory</h2>
+        <p class="text-slate-500 mt-1">Manage the library catalogue and copies</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="p-5 flex flex-wrap items-center gap-3">
+            <form th:action="@{/library/books}" method="get" class="flex flex-wrap gap-3 flex-1">
+                <input type="text" name="q" th:value="${param.q}" placeholder="Search title, author, ISBN"
+                       class="rounded-lg border border-slate-300 text-sm py-2 px-3 w-64">
+                <select name="category" onchange="this.form.submit()" class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option value="">All Types</option>
+                    <option th:each="c : ${T(com.school.domain.library.Book.Category).values()}"
+                            th:value="${c}" th:text="${#strings.capitalize(#strings.toLowerCase(c))}"
+                            th:selected="${param.category != null && param.category[0] == c.name()}"></option>
+                </select>
+            </form>
+            <a th:href="@{/library/books/export}"
+               class="border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">CSV</a>
+            <button @click="addBook = true"
+                    class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">+ Add Book</button>
+        </div>
+
+        <table class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                <th class="px-6 py-3">Title</th>
+                <th class="px-4 py-3">Author</th>
+                <th class="px-4 py-3">ISBN</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">Class</th>
+                <th class="px-4 py-3 text-center">Copies</th>
+                <th class="px-4 py-3 text-center">Available</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${books}" class="border-b border-slate-50 hover:bg-slate-50/60"
+                x-data="{ addCopies: false }">
+                <td class="px-6 py-3 font-medium text-slate-700" th:text="${b.title}"></td>
+                <td class="px-4 py-3 text-slate-600" th:text="${b.author}"></td>
+                <td class="px-4 py-3 font-mono text-xs text-slate-500" th:text="${b.isbn}"></td>
+                <td class="px-4 py-3">
+                    <span class="inline-block text-xs font-medium bg-slate-100 rounded-full px-2.5 py-0.5 text-slate-600"
+                          th:text="${#strings.capitalize(#strings.toLowerCase(b.category))}"></span>
+                </td>
+                <td class="px-4 py-3 text-slate-500" th:text="${b.classLevel}"></td>
+                <td class="px-4 py-3 text-center font-semibold" th:text="${copyStats.get(b.id)[0]}"></td>
+                <td class="px-4 py-3 text-center">
+                    <span th:classappend="${copyStats.get(b.id)[1] > 0} ? 'text-emerald-600' : 'text-red-500'"
+                          class="font-semibold" th:text="${copyStats.get(b.id)[1]}"></span>
+                </td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <button @click="addCopies = true" class="text-xs font-semibold text-brand-600 hover:underline mr-2">+ Copies</button>
+                    <form th:action="@{'/library/books/' + ${b.id} + '/delete'}" method="post" class="inline"
+                          onsubmit="return confirm('Delete this book and all its copies?')">
+                        <button type="submit" class="text-xs font-semibold text-red-500 hover:underline">Delete</button>
+                    </form>
+                    <!-- add copies modal -->
+                    <div x-show="addCopies" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+                         @click.self="addCopies = false">
+                        <div class="bg-white rounded-2xl shadow-xl w-full max-w-xs p-6 text-left">
+                            <h3 class="font-bold text-slate-800" th:text="'Add copies — ' + ${b.title}"></h3>
+                            <form th:action="@{'/library/books/' + ${b.id} + '/copies'}" method="post" class="mt-4 space-y-3">
+                                <input type="number" name="copies" value="1" min="1" required
+                                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                <div class="flex justify-end gap-2">
+                                    <button type="button" @click="addCopies = false"
+                                            class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                                    <button type="submit" class="px-3 py-1.5 text-sm rounded-lg bg-brand-700 text-white font-semibold">Add</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(books)}">
+                <td colspan="8" class="px-6 py-12 text-center text-slate-400">No books in the catalogue yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Add book modal -->
+    <div x-show="addBook" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+         @click.self="addBook = false" @keydown.escape.window="addBook = false">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6">
+            <h3 class="font-bold text-lg text-slate-800">Add Book</h3>
+            <form th:action="@{/library/books}" method="post" class="mt-4 grid grid-cols-2 gap-4">
+                <div class="col-span-2">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Title</label>
+                    <input type="text" name="title" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Author</label>
+                    <input type="text" name="author" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ISBN</label>
+                    <input type="text" name="isbn" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Type</label>
+                    <select name="category" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option th:each="c : ${T(com.school.domain.library.Book.Category).values()}"
+                                th:value="${c}" th:text="${#strings.capitalize(#strings.toLowerCase(c))}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Class level</label>
+                    <input type="text" name="classLevel" placeholder="e.g. Grade 4" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Price (KES)</label>
+                    <input type="number" name="price" step="0.01" min="0" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Copies</label>
+                    <input type="number" name="copies" value="1" min="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="col-span-2 flex justify-end gap-2">
+                    <button type="button" @click="addBook = false"
+                            class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold">Add book</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

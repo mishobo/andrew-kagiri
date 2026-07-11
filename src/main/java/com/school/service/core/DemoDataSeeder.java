@@ -71,6 +71,8 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final com.school.repository.academic.MarkRepository markRepository;
     private final com.school.repository.timetable.PeriodRepository periodRepository;
     private final com.school.repository.timetable.LessonCardRepository lessonCardRepository;
+    private final com.school.repository.library.BookRepository bookRepository;
+    private final com.school.service.library.LibraryService libraryService;
 
     public DemoDataSeeder(SchoolRepository schoolRepository, UserRepository userRepository,
                           RoleRepository roleRepository, SchoolClassRepository schoolClassRepository,
@@ -83,7 +85,9 @@ public class DemoDataSeeder implements CommandLineRunner {
                           com.school.repository.academic.GradeBandRepository gradeBandRepository,
                           com.school.repository.academic.MarkRepository markRepository,
                           com.school.repository.timetable.PeriodRepository periodRepository,
-                          com.school.repository.timetable.LessonCardRepository lessonCardRepository) {
+                          com.school.repository.timetable.LessonCardRepository lessonCardRepository,
+                          com.school.repository.library.BookRepository bookRepository,
+                          com.school.service.library.LibraryService libraryService) {
         this.schoolRepository = schoolRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -100,6 +104,8 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.markRepository = markRepository;
         this.periodRepository = periodRepository;
         this.lessonCardRepository = lessonCardRepository;
+        this.bookRepository = bookRepository;
+        this.libraryService = libraryService;
     }
 
     @Override
@@ -113,6 +119,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             seedStaff();
             seedAcademics();
             seedTimetable();
+            seedLibrary();
         } finally {
             TenantContext.clear();
         }
@@ -358,6 +365,56 @@ public class DemoDataSeeder implements CommandLineRunner {
             }
         }
         log.info("Seeded {} periods and {} lesson cards", daySlots.size(), cardCount);
+    }
+
+    private void seedLibrary() {
+        if (bookRepository.count() > 0) {
+            return;
+        }
+        log.info("Seeding demo library");
+        record Title(String title, String author, com.school.domain.library.Book.Category category,
+                     String level, int price, int copies) {}
+        List<Title> titles = List.of(
+                new Title("Tusome English Activities Grade 3", "KICD", com.school.domain.library.Book.Category.TEXTBOOK, "Grade 3", 450, 20),
+                new Title("Kiswahili Dadisi Gredi 4", "KICD", com.school.domain.library.Book.Category.TEXTBOOK, "Grade 4", 480, 18),
+                new Title("Primary Mathematics Grade 5", "KLB", com.school.domain.library.Book.Category.TEXTBOOK, "Grade 5", 520, 22),
+                new Title("Integrated Science Grade 7", "KLB", com.school.domain.library.Book.Category.TEXTBOOK, "Grade 7", 600, 15),
+                new Title("Social Studies Grade 6", "Oxford", com.school.domain.library.Book.Category.TEXTBOOK, "Grade 6", 550, 16),
+                new Title("The River and the Source", "Margaret Ogola", com.school.domain.library.Book.Category.STORYBOOK, "Grade 8", 650, 10),
+                new Title("Moses Series: Moses in Trouble", "Barbara Kimenye", com.school.domain.library.Book.Category.STORYBOOK, "Grade 5", 350, 8),
+                new Title("Hadithi za Abunuwasi", "Anon", com.school.domain.library.Book.Category.STORYBOOK, "Grade 4", 300, 12),
+                new Title("Kamusi ya Kiswahili Sanifu", "TUKI", com.school.domain.library.Book.Category.REFERENCE, null, 1200, 5),
+                new Title("Oxford Advanced Learner's Dictionary", "Oxford", com.school.domain.library.Book.Category.REFERENCE, null, 2500, 4),
+                new Title("KCPE Revision Mathematics", "Spotlight", com.school.domain.library.Book.Category.REVISION, "Grade 6", 400, 14),
+                new Title("Grade 9 Pre-Technical Studies Revision", "Mentor", com.school.domain.library.Book.Category.REVISION, "Grade 9", 420, 10));
+        for (Title t : titles) {
+            libraryService.addBook(t.title(), t.author(), null, t.category(), t.level(),
+                    java.math.BigDecimal.valueOf(t.price()), t.copies());
+        }
+        // Circulation: 15 active issues (3 overdue), 5 returned
+        Random random = new Random(55);
+        List<Student> students = studentRepository.findAll();
+        List<com.school.domain.library.Book> books = bookRepository.findAll();
+        for (int i = 0; i < 20; i++) {
+            Student student = students.get(random.nextInt(students.size()));
+            com.school.domain.library.Book book = books.get(random.nextInt(books.size()));
+            try {
+                com.school.domain.library.BookIssue issue = libraryService.issue(book.getId(), student.getId());
+                if (i < 3) {
+                    // overdue: backdate
+                    issue.setIssuedDate(java.time.LocalDate.now().minusDays(30));
+                    issue.setDueDate(java.time.LocalDate.now().minusDays(16));
+                } else if (i < 8) {
+                    issue.setIssuedDate(java.time.LocalDate.now().minusDays(5 + random.nextInt(5)));
+                }
+                if (i >= 15) {
+                    libraryService.returnBook(issue.getId(), false);
+                }
+            } catch (IllegalStateException ignored) {
+                // no copies left — fine for seed data
+            }
+        }
+        log.info("Seeded {} library titles with circulation", titles.size());
     }
 
     private String pick(Random random, List<String> options) {

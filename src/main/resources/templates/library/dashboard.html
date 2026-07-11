@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Library Dashboard</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Library Dashboard</h2>
+        <p class="text-slate-500 mt-1">Overview of your school library</p>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-3 xl:grid-cols-6 mb-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-2xl font-bold" th:text="${stats.totalBooks}">0</div>
+            <div class="text-xs text-slate-500 mt-1">Total Books</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-2xl font-bold text-emerald-600" th:text="${stats.available}">0</div>
+            <div class="text-xs text-slate-500 mt-1">Available</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-2xl font-bold text-violet-600" th:text="${stats.issued}">0</div>
+            <div class="text-xs text-slate-500 mt-1">Issued</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-2xl font-bold text-red-600" th:text="${stats.overdue}">0</div>
+            <div class="text-xs text-slate-500 mt-1">Overdue</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-2xl font-bold text-amber-600" th:text="${stats.reservations}">0</div>
+            <div class="text-xs text-slate-500 mt-1">Reservations</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="text-2xl font-bold" th:text="'KES ' + ${#numbers.formatDecimal(stats.outstandingFines, 0, 'COMMA', 0, 'POINT')}">KES 0</div>
+            <div class="text-xs text-slate-500 mt-1">Outstanding Fines</div>
+        </div>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-6 mb-6">
+        <div class="bg-white rounded-2xl border border-slate-200">
+            <div class="p-5 border-b border-slate-100"><h3 class="font-semibold text-slate-800">Recent Activity</h3></div>
+            <div th:if="${#lists.isEmpty(recent)}" class="p-10 text-center text-slate-400">No recent activity</div>
+            <table th:if="${!#lists.isEmpty(recent)}" class="w-full text-sm">
+                <tbody>
+                <tr th:each="i : ${recent}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5">
+                        <div class="font-medium text-slate-700" th:text="${i.copy.book.title}"></div>
+                        <div class="text-xs text-slate-400"
+                             th:text="${i.student.name} + ' · ' + ${#temporals.format(i.issuedDate, 'd MMM')}"></div>
+                    </td>
+                    <td class="px-5 py-2.5 text-right">
+                        <span th:if="${i.returnedDate != null}" class="text-xs bg-emerald-50 text-emerald-600 rounded-full px-2.5 py-0.5">Returned</span>
+                        <span th:if="${i.returnedDate == null && !i.isOverdue()}" class="text-xs bg-sky-50 text-sky-600 rounded-full px-2.5 py-0.5">Out</span>
+                        <span th:if="${i.returnedDate == null && i.isOverdue()}" class="text-xs bg-red-50 text-red-600 rounded-full px-2.5 py-0.5">Overdue</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200">
+            <div class="p-5 border-b border-slate-100">
+                <h3 class="font-semibold text-slate-800" th:text="'Overdue Books (' + ${#lists.size(overdueIssues)} + ')'">Overdue Books (0)</h3>
+            </div>
+            <div th:if="${#lists.isEmpty(overdueIssues)}" class="p-10 text-center text-slate-400">No overdue books</div>
+            <table th:if="${!#lists.isEmpty(overdueIssues)}" class="w-full text-sm">
+                <tbody>
+                <tr th:each="i : ${overdueIssues}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5">
+                        <div class="font-medium text-slate-700" th:text="${i.copy.book.title}"></div>
+                        <div class="text-xs text-slate-400" th:text="${i.student.name} + ' (' + ${i.student.admNo} + ')'"></div>
+                    </td>
+                    <td class="px-5 py-2.5 text-right text-xs text-red-600 font-semibold"
+                        th:text="${i.overdueDays()} + ' days late'"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200">
+            <div class="p-5 border-b border-slate-100"><h3 class="font-semibold text-slate-800">Most Borrowed Books</h3></div>
+            <div th:if="${#lists.isEmpty(mostBorrowed)}" class="p-10 text-center text-slate-400">No borrowing data yet</div>
+            <table th:if="${!#lists.isEmpty(mostBorrowed)}" class="w-full text-sm">
+                <tbody>
+                <tr th:each="row : ${mostBorrowed}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${row[0]}"></td>
+                    <td class="px-5 py-2.5 text-right text-slate-500" th:text="${row[1]} + ' issues'"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200">
+            <div class="p-5 border-b border-slate-100"><h3 class="font-semibold text-slate-800">Books by Type</h3></div>
+            <div th:if="${#lists.isEmpty(byCategory)}" class="p-10 text-center text-slate-400">No book data yet</div>
+            <table th:if="${!#lists.isEmpty(byCategory)}" class="w-full text-sm">
+                <tbody>
+                <tr th:each="row : ${byCategory}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${#strings.capitalize(#strings.toLowerCase(row[0]))}"></td>
+                    <td class="px-5 py-2.5 text-right text-slate-500" th:text="${row[1]} + ' titles'"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

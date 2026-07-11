@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Library Reports</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Library Reports</h2>
+        <p class="text-slate-500 mt-1">Accession register, circulation, overdue and category reports</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="px-5 pt-4 border-b border-slate-100 flex gap-1 flex-wrap">
+            <a th:each="t : ${ { {'accession','Accession Register'}, {'circulation','Circulation'},
+                                {'overdue','Overdue'}, {'category','By Category'} } }"
+               th:href="@{/library/reports(tab=${t[0]})}"
+               th:classappend="${tab == t[0]} ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500'"
+               class="px-4 py-2.5 text-sm border-b-2 -mb-px" th:text="${t[1]}"></a>
+        </div>
+
+        <!-- Accession register -->
+        <table th:if="${tab == 'accession'}" class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">#</th>
+                <th class="px-4 py-3">Title</th>
+                <th class="px-4 py-3">Author</th>
+                <th class="px-4 py-3">ISBN</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3 text-right">Price (KES)</th>
+                <th class="px-4 py-3 text-center">Copies</th>
+                <th class="px-4 py-3 text-center">Available</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b, it : ${books}" class="border-b border-slate-50">
+                <td class="px-6 py-3 text-slate-400" th:text="${it.count}"></td>
+                <td class="px-4 py-3 font-medium text-slate-700" th:text="${b.title}"></td>
+                <td class="px-4 py-3 text-slate-600" th:text="${b.author}"></td>
+                <td class="px-4 py-3 font-mono text-xs text-slate-500" th:text="${b.isbn}"></td>
+                <td class="px-4 py-3 text-slate-500" th:text="${#strings.capitalize(#strings.toLowerCase(b.category))}"></td>
+                <td class="px-4 py-3 text-right" th:text="${b.price != null ? #numbers.formatDecimal(b.price, 0, 'COMMA', 2, 'POINT') : '—'}"></td>
+                <td class="px-4 py-3 text-center" th:text="${copyStats.get(b.id)[0]}"></td>
+                <td class="px-4 py-3 text-center" th:text="${copyStats.get(b.id)[1]}"></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <!-- Circulation report -->
+        <div th:if="${tab == 'circulation'}">
+            <form th:action="@{/library/reports}" method="get" class="p-5 flex items-end gap-3 border-b border-slate-100">
+                <input type="hidden" name="tab" value="circulation">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">From</label>
+                    <input type="date" name="from" th:value="${from}" class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">To</label>
+                    <input type="date" name="to" th:value="${to}" class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Run</button>
+            </form>
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                    <th class="px-6 py-3">Issued</th>
+                    <th class="px-4 py-3">Book</th>
+                    <th class="px-4 py-3">Student</th>
+                    <th class="px-4 py-3">Due</th>
+                    <th class="px-4 py-3">Returned</th>
+                    <th class="px-4 py-3 text-right">Fine</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="i : ${issues}" class="border-b border-slate-50">
+                    <td class="px-6 py-3 text-slate-500" th:text="${#temporals.format(i.issuedDate, 'd MMM yyyy')}"></td>
+                    <td class="px-4 py-3 font-medium text-slate-700" th:text="${i.copy.book.title}"></td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${i.student.name}"></td>
+                    <td class="px-4 py-3 text-slate-500" th:text="${#temporals.format(i.dueDate, 'd MMM')}"></td>
+                    <td class="px-4 py-3 text-slate-500"
+                        th:text="${i.returnedDate != null ? #temporals.format(i.returnedDate, 'd MMM') : 'Out'}"></td>
+                    <td class="px-4 py-3 text-right" th:text="${i.fineAmount.signum() > 0 ? 'KES ' + i.fineAmount : '—'}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(issues)}">
+                    <td colspan="6" class="px-6 py-12 text-center text-slate-400">No circulation in this period.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Overdue report -->
+        <table th:if="${tab == 'overdue'}" class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">Book</th>
+                <th class="px-4 py-3">Student</th>
+                <th class="px-4 py-3">Class</th>
+                <th class="px-4 py-3">Guardian Phone</th>
+                <th class="px-4 py-3">Due Date</th>
+                <th class="px-4 py-3 text-center">Days Late</th>
+                <th class="px-4 py-3 text-right">Accrued Fine (KES)</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="i : ${issues}" class="border-b border-slate-50">
+                <td class="px-6 py-3 font-medium text-slate-700" th:text="${i.copy.book.title}"></td>
+                <td class="px-4 py-3 text-slate-600" th:text="${i.student.name}"></td>
+                <td class="px-4 py-3 text-slate-500" th:text="${i.student.schoolClass.name}"></td>
+                <td class="px-4 py-3 font-mono text-xs" th:text="${i.student.guardianPhone}"></td>
+                <td class="px-4 py-3 text-slate-500" th:text="${#temporals.format(i.dueDate, 'd MMM yyyy')}"></td>
+                <td class="px-4 py-3 text-center text-red-600 font-semibold" th:text="${i.overdueDays()}"></td>
+                <td class="px-4 py-3 text-right font-semibold" th:text="${i.overdueDays() * 5}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(issues)}">
+                <td colspan="7" class="px-6 py-12 text-center text-slate-400">No overdue books. 🎉</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <!-- Category report -->
+        <table th:if="${tab == 'category'}" class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">Category</th>
+                <th class="px-4 py-3 text-right">Titles</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${byCategory}" class="border-b border-slate-50">
+                <td class="px-6 py-3 font-medium text-slate-700"
+                    th:text="${#strings.capitalize(#strings.toLowerCase(row[0]))}"></td>
+                <td class="px-4 py-3 text-right" th:text="${row[1]}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
