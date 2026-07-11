@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <style>
+        @page { size: A5 landscape; margin: 12mm; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #1e293b; }
+        .header { text-align: center; border-bottom: 2px solid #0f4c57; padding-bottom: 6px; }
+        h1 { font-size: 12pt; margin: 0; color: #0f4c57; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        td, th { padding: 3px 6px; }
+        .box th { background: #f1f5f9; text-align: left; border: 1px solid #cbd5e1; }
+        .box td { border: 1px solid #cbd5e1; }
+        .right { text-align: right; font-family: 'Courier New', monospace; }
+        .bold { font-weight: bold; }
+        .net { background: #ecfdf5; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1 th:text="${school.name}">SCHOOL</h1>
+    <div th:text="${settings.address != null ? settings.address : school.address}"></div>
+    <div style="margin-top:4px; font-weight:bold;"
+         th:text="'PAYSLIP — ' + ${payslip.run.periodLabel()}"></div>
+</div>
+
+<table>
+    <tr>
+        <td><b>Employee:</b> <span th:text="${payslip.staff.name}"></span></td>
+        <td class="right"><b>Payslip No:</b> <span th:text="${payslip.payslipNo}"></span></td>
+    </tr>
+    <tr>
+        <td><b>ID/Passport:</b> <span th:text="${payslip.staff.idPassport}"></span></td>
+        <td class="right"><b>KRA PIN:</b> <span th:text="${profile != null && profile.kraPin != null ? profile.kraPin : '—'}"></span></td>
+    </tr>
+    <tr>
+        <td><b>Role:</b> <span th:text="${payslip.staff.staffRole}"></span></td>
+        <td class="right"><b>Bank:</b>
+            <span th:text="${profile != null && profile.bankName != null ? profile.bankName + ' ' + profile.bankAccount : '—'}"></span></td>
+    </tr>
+</table>
+
+<table class="box">
+    <tr><th>Earnings</th><th class="right">Amount (KES)</th><th>Deductions</th><th class="right">Amount (KES)</th></tr>
+    <tr>
+        <td>Basic salary</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payslip.basic, 0, 'COMMA', 2, 'POINT')}"></td>
+        <td>NSSF</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payslip.nssf, 0, 'COMMA', 2, 'POINT')}"></td>
+    </tr>
+    <tr>
+        <td>Allowances</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payslip.allowances, 0, 'COMMA', 2, 'POINT')}"></td>
+        <td>SHIF</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payslip.shif, 0, 'COMMA', 2, 'POINT')}"></td>
+    </tr>
+    <tr>
+        <td></td><td></td>
+        <td>Housing Levy</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payslip.housingLevy, 0, 'COMMA', 2, 'POINT')}"></td>
+    </tr>
+    <tr>
+        <td></td><td></td>
+        <td>Pension</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payslip.pension, 0, 'COMMA', 2, 'POINT')}"></td>
+    </tr>
+    <tr>
+        <td></td><td></td>
+        <td>PAYE</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payslip.paye, 0, 'COMMA', 2, 'POINT')}"></td>
+    </tr>
+    <tr>
+        <td></td><td></td>
+        <td>Other deductions</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payslip.otherDeductions, 0, 'COMMA', 2, 'POINT')}"></td>
+    </tr>
+    <tr class="bold">
+        <td>Gross pay</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payslip.gross, 0, 'COMMA', 2, 'POINT')}"></td>
+        <td>Total deductions</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payslip.totalDeductions(), 0, 'COMMA', 2, 'POINT')}"></td>
+    </tr>
+    <tr class="bold net">
+        <td colspan="3">NET PAY</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payslip.net, 0, 'COMMA', 2, 'POINT')}"></td>
+    </tr>
+</table>
+
+<table>
+    <tr>
+        <td style="font-size:7pt; color:#64748b;"
+            th:text="'Taxable pay: KES ' + ${#numbers.formatDecimal(payslip.taxablePay, 0, 'COMMA', 2, 'POINT')} +
+                     ' · Employer: KRA PIN ' + ${settings.kraPin != null ? settings.kraPin : '—'} +
+                     ' · NSSF No ' + ${settings.nssfEmployerNo != null ? settings.nssfEmployerNo : '—'}"></td>
+    </tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Allowances</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Allowances</h2>
+        <p class="text-slate-500 mt-1">Define allowance types and assign them to staff</p>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 h-fit">
+            <div class="p-5 border-b border-slate-100"><h3 class="font-semibold text-slate-800">Allowance Types</h3></div>
+            <form th:action="@{/payroll/allowances/types}" method="post"
+                  class="p-5 border-b border-slate-100 space-y-3">
+                <input type="text" name="name" required placeholder="e.g. House Allowance"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <label class="flex items-center gap-2 text-sm text-slate-600">
+                    <input type="checkbox" name="taxable" value="true" checked class="w-4 h-4 accent-brand-700"> Taxable
+                </label>
+                <button type="submit" class="w-full bg-brand-700 text-white rounded-lg py-2 text-sm font-semibold">Add type</button>
+            </form>
+            <table class="w-full text-sm">
+                <tbody>
+                <tr th:each="t : ${types}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${t.name}"></td>
+                    <td class="px-5 py-2.5 text-right">
+                        <span th:classappend="${t.taxable} ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'"
+                              class="text-xs rounded-full px-2.5 py-0.5"
+                              th:text="${t.taxable ? 'Taxable' : 'Non-taxable'}"></span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(types)}"><td class="px-5 py-8 text-center text-slate-400">No types.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200">
+            <div class="p-5 border-b border-slate-100"><h3 class="font-semibold text-slate-800">Staff Allowances</h3></div>
+            <form th:action="@{/payroll/allowances/assign}" method="post"
+                  class="p-5 border-b border-slate-100 flex flex-wrap items-end gap-3">
+                <div class="flex-1 min-w-48">
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Staff</label>
+                    <select name="staffId" required class="w-full rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="s : ${activeStaff}" th:value="${s.id}" th:text="${s.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Type</label>
+                    <select name="typeId" required class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="t : ${types}" th:value="${t.id}" th:text="${t.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Amount (KES)</label>
+                    <input type="number" name="amount" step="0.01" min="1" required
+                           class="w-32 rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Assign</button>
+            </form>
+            <table class="w-full text-sm">
+                <tbody>
+                <tr th:each="a : ${assignments}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${a.staff.name}"></td>
+                    <td class="px-4 py-2.5 text-slate-600" th:text="${a.type.name}"></td>
+                    <td class="px-4 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(a.amount, 0, 'COMMA', 2, 'POINT')}"></td>
+                    <td class="px-4 py-2.5 text-right">
+                        <form th:action="@{'/payroll/allowances/' + ${a.id} + '/delete'}" method="post" class="inline">
+                            <button type="submit" class="p-1 text-red-400 hover:text-red-600">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(assignments)}">
+                    <td class="px-5 py-10 text-center text-slate-400">No allowances assigned.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

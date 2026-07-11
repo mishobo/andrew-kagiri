@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Tax Reliefs</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Tax Reliefs</h2>
+        <p class="text-slate-500 mt-1">PAYE reliefs applied to every employee</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-8 max-w-lg">
+        <form th:action="@{/payroll/reliefs}" method="post" class="space-y-5">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Personal relief (KES / month)</label>
+                <input type="number" name="personalRelief" step="0.01" th:value="${settings.personalRelief}"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-xs text-slate-400 mt-1">KRA standard: KES 2,400 per month (KES 28,800 p.a.)</p>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Insurance relief rate (%)</label>
+                    <input type="number" name="insuranceReliefRate" step="0.1" th:value="${settings.insuranceReliefRate}"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Insurance relief cap (KES / month)</label>
+                    <input type="number" name="insuranceReliefCap" step="0.01" th:value="${settings.insuranceReliefCap}"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+            </div>
+            <p class="text-xs text-slate-400">KRA standard: 15% of premiums paid, max KES 5,000 per month.
+                Premiums are captured per employee on their pay profile.</p>
+            <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">Save reliefs</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

@@ -82,6 +82,11 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final com.school.repository.finance.ExpenseRepository expenseRepository;
     private final com.school.service.finance.FeesService feesService;
     private final com.school.service.finance.CollectionService collectionService;
+    private final com.school.service.payroll.PayrollService payrollService;
+    private final com.school.repository.payroll.StaffPayProfileRepository payProfileRepository;
+    private final com.school.repository.payroll.AllowanceTypeRepository allowanceTypeRepository;
+    private final com.school.repository.payroll.DeductionTypeRepository deductionTypeRepository;
+    private final com.school.repository.payroll.StaffAllowanceRepository staffAllowanceRepository;
 
     public DemoDataSeeder(SchoolRepository schoolRepository, UserRepository userRepository,
                           RoleRepository roleRepository, SchoolClassRepository schoolClassRepository,
@@ -105,7 +110,12 @@ public class DemoDataSeeder implements CommandLineRunner {
                           com.school.repository.finance.SupplierInvoiceRepository supplierInvoiceRepository,
                           com.school.repository.finance.ExpenseRepository expenseRepository,
                           com.school.service.finance.FeesService feesService,
-                          com.school.service.finance.CollectionService collectionService) {
+                          com.school.service.finance.CollectionService collectionService,
+                          com.school.service.payroll.PayrollService payrollService,
+                          com.school.repository.payroll.StaffPayProfileRepository payProfileRepository,
+                          com.school.repository.payroll.AllowanceTypeRepository allowanceTypeRepository,
+                          com.school.repository.payroll.DeductionTypeRepository deductionTypeRepository,
+                          com.school.repository.payroll.StaffAllowanceRepository staffAllowanceRepository) {
         this.schoolRepository = schoolRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -133,6 +143,11 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.expenseRepository = expenseRepository;
         this.feesService = feesService;
         this.collectionService = collectionService;
+        this.payrollService = payrollService;
+        this.payProfileRepository = payProfileRepository;
+        this.allowanceTypeRepository = allowanceTypeRepository;
+        this.deductionTypeRepository = deductionTypeRepository;
+        this.staffAllowanceRepository = staffAllowanceRepository;
     }
 
     @Override
@@ -148,6 +163,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             seedTimetable();
             seedLibrary();
             seedFinance();
+            seedPayroll();
         } finally {
             TenantContext.clear();
         }
@@ -571,6 +587,63 @@ public class DemoDataSeeder implements CommandLineRunner {
             expenseRepository.save(expense);
         }
         log.info("Seeded finance: voteheads, structures, invoices and payments");
+    }
+
+    private void seedPayroll() {
+        if (payProfileRepository.count() > 0) {
+            return;
+        }
+        log.info("Seeding demo payroll");
+        payrollService.resetPayeBandsToDefault();
+        var settings = payrollService.settings();
+        settings.setKraPin("P051445566K");
+        settings.setNssfEmployerNo("EMP-88221");
+        settings.setShifEmployerNo("SHF-40876");
+        settings.setAddress("P.O. Box 1450-10400, Nanyuki");
+
+        com.school.domain.payroll.PayTypes.AllowanceType house = new com.school.domain.payroll.PayTypes.AllowanceType();
+        house.setName("House Allowance");
+        house.setTaxable(true);
+        house = allowanceTypeRepository.save(house);
+        com.school.domain.payroll.PayTypes.AllowanceType commuter = new com.school.domain.payroll.PayTypes.AllowanceType();
+        commuter.setName("Commuter Allowance");
+        commuter.setTaxable(true);
+        commuter = allowanceTypeRepository.save(commuter);
+        com.school.domain.payroll.PayTypes.DeductionType sacco = new com.school.domain.payroll.PayTypes.DeductionType();
+        sacco.setName("SACCO Loan");
+        sacco = deductionTypeRepository.save(sacco);
+
+        Random random = new Random(9090);
+        List<String> banks = List.of("Equity Bank", "KCB", "Co-operative Bank", "Absa Kenya");
+        for (Staff staff : staffRepository.findByStatusOrderByName(Staff.Status.ACTIVE)) {
+            com.school.domain.payroll.StaffPayProfile profile = new com.school.domain.payroll.StaffPayProfile();
+            profile.setStaff(staff);
+            int base = switch (staff.getStaffRole()) {
+                case "Director / Principal" -> 85000;
+                case "Deputy Principal / Manager" -> 65000;
+                case "Dean of Studies" -> 55000;
+                case "Teacher" -> 32000 + random.nextInt(15000);
+                case "Accountant", "Secretary", "Librarian" -> 28000 + random.nextInt(8000);
+                default -> 16000 + random.nextInt(6000);
+            };
+            profile.setBasicSalary(java.math.BigDecimal.valueOf(base));
+            profile.setKraPin("A" + (100000000 + random.nextInt(899999999)) + "Z");
+            profile.setNssfNo(String.valueOf(200000000 + random.nextInt(99999999)));
+            profile.setShifNo(String.valueOf(300000000 + random.nextInt(99999999)));
+            profile.setBankName(banks.get(random.nextInt(banks.size())));
+            profile.setBankAccount(String.valueOf(1000000000L + random.nextInt(999999999)));
+            payProfileRepository.save(profile);
+
+            if (staff.getEmploymentType() == Staff.EmploymentType.TEACHING) {
+                com.school.domain.payroll.PayTypes.StaffAllowance allowance =
+                        new com.school.domain.payroll.PayTypes.StaffAllowance();
+                allowance.setStaff(staff);
+                allowance.setType(house);
+                allowance.setAmount(java.math.BigDecimal.valueOf(5000 + random.nextInt(5000)));
+                staffAllowanceRepository.save(allowance);
+            }
+        }
+        log.info("Seeded payroll settings and pay profiles");
     }
 
     private String pick(Random random, List<String> options) {

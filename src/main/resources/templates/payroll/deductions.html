@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Deductions & Pay Profiles</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Deductions &amp; Pay Profiles</h2>
+        <p class="text-slate-500 mt-1">Custom deduction types, staff deductions and salary setup</p>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-6 mb-6">
+        <div class="bg-white rounded-2xl border border-slate-200 h-fit">
+            <div class="p-5 border-b border-slate-100"><h3 class="font-semibold text-slate-800">Deduction Types</h3></div>
+            <form th:action="@{/payroll/deductions/types}" method="post" class="p-5 border-b border-slate-100 flex gap-2">
+                <input type="text" name="name" required placeholder="e.g. SACCO Loan"
+                       class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Add</button>
+            </form>
+            <table class="w-full text-sm">
+                <tbody>
+                <tr th:each="t : ${types}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${t.name}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(types)}"><td class="px-5 py-8 text-center text-slate-400">No types.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200">
+            <div class="p-5 border-b border-slate-100"><h3 class="font-semibold text-slate-800">Staff Deductions</h3></div>
+            <form th:action="@{/payroll/deductions/assign}" method="post"
+                  class="p-5 border-b border-slate-100 flex flex-wrap items-end gap-3">
+                <div class="flex-1 min-w-40">
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Staff</label>
+                    <select name="staffId" required class="w-full rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="s : ${activeStaff}" th:value="${s.id}" th:text="${s.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Type</label>
+                    <select name="typeId" required class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="t : ${types}" th:value="${t.id}" th:text="${t.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Amount</label>
+                    <input type="number" name="amount" step="0.01" min="1" required
+                           class="w-28 rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Assign</button>
+            </form>
+            <table class="w-full text-sm">
+                <tbody>
+                <tr th:each="d : ${assignments}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${d.staff.name}"></td>
+                    <td class="px-4 py-2.5 text-slate-600" th:text="${d.type.name}"></td>
+                    <td class="px-4 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(d.amount, 0, 'COMMA', 2, 'POINT')}"></td>
+                    <td class="px-4 py-2.5 text-right">
+                        <form th:action="@{'/payroll/deductions/' + ${d.id} + '/delete'}" method="post" class="inline">
+                            <button type="submit" class="p-1 text-red-400 hover:text-red-600">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(assignments)}">
+                    <td class="px-5 py-10 text-center text-slate-400">No deductions assigned.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pay profiles -->
+    <div class="bg-white rounded-2xl border border-slate-200" x-data="{ edit: null }">
+        <div class="p-5 border-b border-slate-100">
+            <h3 class="font-semibold text-slate-800">Staff Pay Profiles</h3>
+            <p class="text-xs text-slate-500 mt-1">Basic salary, KRA PIN, pension rate, insurance premium and bank details</p>
+        </div>
+        <form th:action="@{/payroll/pay-profile}" method="post"
+              class="p-5 border-b border-slate-100 flex flex-wrap items-end gap-3">
+            <div class="flex-1 min-w-48">
+                <label class="block text-xs font-medium text-slate-500 mb-1">Staff</label>
+                <select name="staffId" required class="w-full rounded-lg border border-slate-300 text-sm py-2 px-2">
+                    <option th:each="s : ${activeStaff}" th:value="${s.id}" th:text="${s.name}"></option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Basic salary</label>
+                <input type="number" name="basicSalary" step="0.01" min="0" required
+                       class="w-32 rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">KRA PIN</label>
+                <input type="text" name="kraPin" class="w-32 rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Pension %</label>
+                <input type="number" name="pensionRate" step="0.1" min="0" max="30" value="0"
+                       class="w-24 rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Insurance/mo</label>
+                <input type="number" name="insurancePremium" step="0.01" min="0" value="0"
+                       class="w-28 rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Bank</label>
+                <input type="text" name="bankName" class="w-28 rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Account</label>
+                <input type="text" name="bankAccount" class="w-32 rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Save</button>
+        </form>
+        <table class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-5 py-3">Staff</th>
+                <th class="px-4 py-3 text-right">Basic (KES)</th>
+                <th class="px-4 py-3">KRA PIN</th>
+                <th class="px-4 py-3 text-right">Pension %</th>
+                <th class="px-4 py-3">Bank</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="p : ${profiles}" class="border-b border-slate-50">
+                <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${p.staff.name}"></td>
+                <td class="px-4 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(p.basicSalary, 0, 'COMMA', 2, 'POINT')}"></td>
+                <td class="px-4 py-2.5 text-slate-500" th:text="${p.kraPin != null ? p.kraPin : '—'}"></td>
+                <td class="px-4 py-2.5 text-right" th:text="${p.pensionRate}"></td>
+                <td class="px-4 py-2.5 text-slate-500"
+                    th:text="${p.bankName != null ? p.bankName + ' · ' + p.bankAccount : '—'}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(profiles)}">
+                <td colspan="5" class="px-5 py-10 text-center text-slate-400">No pay profiles yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

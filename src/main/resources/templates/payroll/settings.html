@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Payroll Settings</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Payroll Settings</h2>
+        <p class="text-slate-500 mt-1">Configure statutory rates, deductions, and payroll preferences</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="px-5 pt-4 border-b border-slate-100 flex gap-1 flex-wrap">
+            <a th:each="t : ${ { {'general','General'}, {'paye','PAYE Tax Brackets'}, {'nssf','NSSF'},
+                                {'shif','SHIF'}, {'housing-levy','Housing Levy'}, {'pension','Pension'} } }"
+               th:href="@{/payroll/settings(tab=${t[0]})}"
+               th:classappend="${tab == t[0]} ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500'"
+               class="px-3.5 py-2.5 text-sm border-b-2 -mb-px" th:text="${t[1]}"></a>
+        </div>
+
+        <!-- GENERAL -->
+        <div th:if="${tab == 'general'}" class="p-8 max-w-lg">
+            <form th:action="@{/payroll/settings/general}" method="post" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Payslip prefix</label>
+                        <input type="text" name="payslipPrefix" th:value="${settings.payslipPrefix}" maxlength="10"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Employer KRA PIN</label>
+                        <input type="text" name="kraPin" th:value="${settings.kraPin}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">NSSF employer No</label>
+                        <input type="text" name="nssfEmployerNo" th:value="${settings.nssfEmployerNo}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">SHIF employer No</label>
+                        <input type="text" name="shifEmployerNo" th:value="${settings.shifEmployerNo}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Organisation address</label>
+                    <input type="text" name="address" th:value="${settings.address}"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <label class="flex items-center gap-2 text-sm text-slate-600">
+                    <input type="checkbox" name="autoApprove" value="true" th:checked="${settings.autoApprove}"
+                           class="w-4 h-4 accent-brand-700">
+                    Auto-approve payroll runs on generation
+                </label>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">Save</button>
+            </form>
+        </div>
+
+        <!-- PAYE -->
+        <div th:if="${tab == 'paye'}" class="p-5">
+            <div class="mb-4 bg-sky-50 border border-sky-100 text-sky-800 text-sm rounded-xl px-4 py-3">
+                Kenya PAYE monthly income bands per the Finance Act 2023. Rates apply to taxable pay after allowable deductions.
+            </div>
+            <div class="flex justify-between mb-4" x-data>
+                <form th:action="@{/payroll/settings/paye/reset}" method="post"
+                      onsubmit="return confirm('Replace all brackets with the current KRA defaults?')">
+                    <button type="submit" class="border border-slate-300 rounded-lg px-4 py-2 text-sm font-medium text-slate-600">
+                        ↺ Reset to Default
+                    </button>
+                </form>
+                <form th:action="@{/payroll/settings/paye}" method="post" class="flex items-end gap-2">
+                    <input type="number" name="minAmount" step="0.01" required placeholder="Min band"
+                           class="w-32 rounded-lg border border-slate-300 text-sm py-2 px-3">
+                    <input type="number" name="maxAmount" step="0.01" placeholder="Max (blank = above)"
+                           class="w-40 rounded-lg border border-slate-300 text-sm py-2 px-3">
+                    <input type="number" name="rate" step="0.01" required placeholder="Rate %"
+                           class="w-24 rounded-lg border border-slate-300 text-sm py-2 px-3">
+                    <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">+ Add</button>
+                </form>
+            </div>
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-5 py-3">#</th>
+                    <th class="px-4 py-3">Min Band (KES)</th>
+                    <th class="px-4 py-3">Max Band (KES)</th>
+                    <th class="px-4 py-3">Rate (%)</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="b, it : ${bands}" class="border-b border-slate-50">
+                    <td class="px-5 py-3 text-slate-400" th:text="${it.count}"></td>
+                    <td class="px-4 py-3 font-mono" th:text="${#numbers.formatDecimal(b.minAmount, 0, 'COMMA', 2, 'POINT')}"></td>
+                    <td class="px-4 py-3 font-mono" th:text="${b.maxAmount != null ? #numbers.formatDecimal(b.maxAmount, 0, 'COMMA', 2, 'POINT') : 'Above'}"></td>
+                    <td class="px-4 py-3 font-semibold" th:text="${b.rate} + '%'"></td>
+                    <td class="px-4 py-3 text-right">
+                        <form th:action="@{'/payroll/settings/paye/' + ${b.id} + '/delete'}" method="post" class="inline">
+                            <button type="submit" class="p-1 text-red-400 hover:text-red-600">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- NSSF -->
+        <div th:if="${tab == 'nssf'}" class="p-8 max-w-md">
+            <form th:action="@{/payroll/settings/nssf}" method="post" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Contribution rate (%)</label>
+                    <input type="number" name="rate" step="0.01" th:value="${nssf.rate}"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Tier I limit (KES)</label>
+                        <input type="number" name="lowerLimit" step="0.01" th:value="${nssf.lowerLimit}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Upper earnings limit (KES)</label>
+                        <input type="number" name="upperLimit" step="0.01" th:value="${nssf.upperLimit}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <p class="text-xs text-slate-400">NSSF Act 2013 (2025): 6% of pensionable pay, upper earnings limit KES 72,000 — max employee contribution KES 4,320/month, matched by employer.</p>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">Save</button>
+            </form>
+        </div>
+
+        <!-- SHIF -->
+        <div th:if="${tab == 'shif'}" class="p-8 max-w-md">
+            <form th:action="@{/payroll/settings/shif}" method="post" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Rate (% of gross)</label>
+                        <input type="number" name="rate" step="0.01" th:value="${shif.rate}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Minimum (KES / month)</label>
+                        <input type="number" name="minAmount" step="0.01" th:value="${shif.minAmount}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <p class="text-xs text-slate-400">Social Health Insurance Fund: 2.75% of gross salary, minimum KES 300 per month. Replaced NHIF from October 2024.</p>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">Save</button>
+            </form>
+        </div>
+
+        <!-- HOUSING LEVY -->
+        <div th:if="${tab == 'housing-levy'}" class="p-8 max-w-md">
+            <form th:action="@{/payroll/settings/housing-levy}" method="post" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Employee rate (%)</label>
+                        <input type="number" name="employeeRate" step="0.01" th:value="${levy.employeeRate}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Employer rate (%)</label>
+                        <input type="number" name="employerRate" step="0.01" th:value="${levy.employerRate}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <p class="text-xs text-slate-400">Affordable Housing Levy: 1.5% of gross pay from employee, matched 1.5% by employer.</p>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">Save</button>
+            </form>
+        </div>
+
+        <!-- PENSION -->
+        <div th:if="${tab == 'pension'}" class="p-8 max-w-md">
+            <form th:action="@{/payroll/settings/pension}" method="post" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Default rate (% of basic)</label>
+                        <input type="number" name="defaultRate" step="0.01" th:value="${pension.defaultRate}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Max deductible (KES / month)</label>
+                        <input type="number" name="maxDeductible" step="0.01" th:value="${pension.maxDeductible}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Pension fund name</label>
+                    <input type="text" name="fundName" th:value="${pension.fundName}"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <p class="text-xs text-slate-400">KRA allows registered pension contributions of up to KES 30,000 per month as a deduction from taxable income.</p>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">Save</button>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>
