@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>SMS Settings</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">SMS Settings</h2>
+        <p class="text-slate-500 mt-1">Configure your SMS provider and credentials</p>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6">
+            <h3 class="font-semibold text-slate-800 mb-5">SMS Provider Configuration</h3>
+            <form th:action="@{/communications/settings}" method="post" class="space-y-4">
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Provider</label>
+                        <select name="provider" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option th:selected="${settings.provider == 'LEMBUR (Airtouch)'}">LEMBUR (Airtouch)</option>
+                            <option th:selected="${settings.provider == 'Airtouch'}">Airtouch</option>
+                            <option th:selected="${settings.provider == 'Other'}">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Sender ID</label>
+                        <input type="text" name="senderId" th:value="${settings.senderId}" placeholder="e.g. ELIMIKA"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">API URL</label>
+                    <input type="text" name="apiUrl" th:value="${settings.apiUrl}" placeholder="https://..."
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <p class="text-xs text-slate-400 mt-1">Full API base URL including trailing ? for query parameters.</p>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">API Key</label>
+                        <input type="password" name="apiKey" placeholder="Your API key (unchanged if blank)"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                        <input type="password" name="password" placeholder="Optional"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">
+                        Save Settings
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 h-fit text-center">
+            <h3 class="font-semibold text-slate-800 text-left mb-5">SMS Balance</h3>
+            <div class="text-5xl font-bold text-slate-800" th:text="${settings.balanceCache}">0</div>
+            <div class="text-sm text-slate-500 mt-1">credits remaining</div>
+            <span th:if="${settings.balanceCache < 50}"
+                  class="inline-block mt-3 text-xs font-semibold bg-red-600 text-white rounded-full px-3 py-1">⚠ Low balance</span>
+            <form th:action="@{/communications/settings/refresh-balance}" method="post" class="mt-4">
+                <button type="submit" class="border border-slate-300 rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                    ↻ Refresh from provider
+                </button>
+            </form>
+            <p class="text-xs text-slate-400 mt-4">Contact your SMS provider to top up credits.</p>
+            <p th:if="${settings.balanceCheckedAt != null}" class="text-[10px] text-slate-400 mt-1"
+               th:text="'Last checked ' + ${#temporals.format(settings.balanceCheckedAt, 'd MMM HH:mm')}"></p>
+        </div>
+    </div>
+</main>
+</body>
+</html>

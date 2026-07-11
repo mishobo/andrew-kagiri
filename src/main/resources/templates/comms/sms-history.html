@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>SMS History</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6 flex items-start justify-between">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800">SMS History</h2>
+            <p class="text-slate-500 mt-1">Log of sent messages</p>
+        </div>
+        <a th:href="@{/communications/sms}"
+           class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">+ Send SMS</a>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <table class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">Sent</th>
+                <th class="px-4 py-3">Audience</th>
+                <th class="px-4 py-3 text-center">Recipients</th>
+                <th class="px-4 py-3">Message</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">By</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="l : ${logs}" class="border-b border-slate-50 align-top">
+                <td class="px-6 py-3 text-slate-500 whitespace-nowrap" th:text="${#temporals.format(l.createdAt, 'd MMM HH:mm')}"></td>
+                <td class="px-4 py-3 text-slate-600" th:text="${l.audience}"></td>
+                <td class="px-4 py-3 text-center font-semibold" th:text="${l.recipientsCount}"></td>
+                <td class="px-4 py-3 text-slate-600 max-w-md" th:text="${#strings.abbreviate(l.message, 120)}"></td>
+                <td class="px-4 py-3">
+                    <span th:classappend="${l.status.name() == 'SENT'} ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'"
+                          class="text-xs rounded-full px-2.5 py-0.5 font-medium" th:text="${l.status}"></span>
+                    <div th:if="${l.error != null}" class="text-[10px] text-red-500 mt-1" th:text="${l.error}"></div>
+                </td>
+                <td class="px-4 py-3 text-slate-500" th:text="${l.sentBy}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(logs)}">
+                <td colspan="6" class="px-6 py-12 text-center text-slate-400">No SMS sent yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
