@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Accounting Reports</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Accounting Reports</h2>
+        <p class="text-slate-500 mt-1">Income &amp; expenditure and monthly cash flow</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="px-5 pt-4 border-b border-slate-100 flex gap-1">
+            <a th:href="@{/finance/reports/accounting(tab='income-expenditure')}"
+               th:classappend="${tab == 'income-expenditure'} ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500'"
+               class="px-4 py-2.5 text-sm border-b-2 -mb-px">Income &amp; Expenditure</a>
+            <a th:href="@{/finance/reports/accounting(tab='cashflow')}"
+               th:classappend="${tab == 'cashflow'} ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500'"
+               class="px-4 py-2.5 text-sm border-b-2 -mb-px">Monthly Cash Flow</a>
+        </div>
+
+        <!-- Income & expenditure -->
+        <div th:if="${tab == 'income-expenditure'}" class="p-5">
+            <form th:action="@{/finance/reports/accounting}" method="get" class="flex items-end gap-3 mb-6">
+                <input type="hidden" name="tab" value="income-expenditure">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">From</label>
+                    <input type="date" name="from" th:value="${from}" class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">To</label>
+                    <input type="date" name="to" th:value="${to}" class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Run</button>
+            </form>
+
+            <div class="grid lg:grid-cols-2 gap-6 max-w-4xl">
+                <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                    <div class="bg-emerald-50 px-5 py-3 font-semibold text-emerald-800">Income</div>
+                    <table class="w-full text-sm">
+                        <tbody>
+                        <tr class="border-b border-slate-50">
+                            <td class="px-5 py-2.5 text-slate-600">School fees collected</td>
+                            <td class="px-5 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(fees, 0, 'COMMA', 2, 'POINT')}"></td>
+                        </tr>
+                        <tr class="border-b border-slate-50">
+                            <td class="px-5 py-2.5 text-slate-600">Government capitation</td>
+                            <td class="px-5 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(capitation, 0, 'COMMA', 2, 'POINT')}"></td>
+                        </tr>
+                        <tr class="border-b border-slate-50">
+                            <td class="px-5 py-2.5 text-slate-600">Other income</td>
+                            <td class="px-5 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(otherIncome, 0, 'COMMA', 2, 'POINT')}"></td>
+                        </tr>
+                        <tr class="font-bold">
+                            <td class="px-5 py-2.5">Total income</td>
+                            <td class="px-5 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(totalIncome, 0, 'COMMA', 2, 'POINT')}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                    <div class="bg-red-50 px-5 py-3 font-semibold text-red-800">Expenditure</div>
+                    <table class="w-full text-sm">
+                        <tbody>
+                        <tr th:each="row : ${expensesByLedger}" class="border-b border-slate-50">
+                            <td class="px-5 py-2.5 text-slate-600" th:text="${row[0] != null ? row[0] : 'Unallocated'}"></td>
+                            <td class="px-5 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(row[1], 0, 'COMMA', 2, 'POINT')}"></td>
+                        </tr>
+                        <tr class="font-bold">
+                            <td class="px-5 py-2.5">Total expenditure</td>
+                            <td class="px-5 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(totalExpenses, 0, 'COMMA', 2, 'POINT')}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="mt-6 max-w-4xl border-2 rounded-2xl px-6 py-4 flex items-center justify-between"
+                 th:classappend="${surplus.signum() >= 0} ? 'border-emerald-200 bg-emerald-50/50' : 'border-red-200 bg-red-50/50'">
+                <span class="font-semibold text-slate-700"
+                      th:text="${surplus.signum() >= 0 ? 'Surplus' : 'Deficit'} + ' for the period'"></span>
+                <span class="text-2xl font-bold font-mono"
+                      th:classappend="${surplus.signum() >= 0} ? 'text-emerald-700' : 'text-red-700'"
+                      th:text="'KES ' + ${#numbers.formatDecimal(surplus, 0, 'COMMA', 2, 'POINT')}"></span>
+            </div>
+        </div>
+
+        <!-- Cash flow -->
+        <div th:if="${tab == 'cashflow'}" class="p-5">
+            <form th:action="@{/finance/reports/accounting}" method="get" class="flex items-end gap-3 mb-6">
+                <input type="hidden" name="tab" value="cashflow">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Year</label>
+                    <input type="number" name="year" th:value="${year}" min="2020" max="2100"
+                           class="w-28 rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Run</button>
+            </form>
+            <table class="w-full text-sm max-w-3xl">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-5 py-3">Month</th>
+                    <th class="px-4 py-3 text-right">Inflows (KES)</th>
+                    <th class="px-4 py-3 text-right">Outflows (KES)</th>
+                    <th class="px-4 py-3 text-right">Net (KES)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${cashflow}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${r.month}"></td>
+                    <td class="px-4 py-2.5 text-right font-mono text-emerald-600" th:text="${#numbers.formatDecimal(r.inflow, 0, 'COMMA', 2, 'POINT')}"></td>
+                    <td class="px-4 py-2.5 text-right font-mono text-red-600" th:text="${#numbers.formatDecimal(r.outflow, 0, 'COMMA', 2, 'POINT')}"></td>
+                    <td class="px-4 py-2.5 text-right font-mono font-bold"
+                        th:classappend="${r.net.signum() >= 0} ? 'text-emerald-700' : 'text-red-700'"
+                        th:text="${#numbers.formatDecimal(r.net, 0, 'COMMA', 2, 'POINT')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Finance Settings</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Finance Settings</h2>
+        <p class="text-slate-500 mt-1">Bank accounts, ledger accounts and receipt printing</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="px-5 pt-4 border-b border-slate-100 flex gap-1">
+            <a th:each="t : ${ { {'bank-accounts','Bank Accounts'}, {'ledger-accounts','Ledger Accounts'},
+                                {'receipt','Receipt Settings'} } }"
+               th:href="@{/finance/settings(tab=${t[0]})}"
+               th:classappend="${tab == t[0]} ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500'"
+               class="px-4 py-2.5 text-sm border-b-2 -mb-px" th:text="${t[1]}"></a>
+        </div>
+
+        <!-- Bank accounts -->
+        <div th:if="${tab == 'bank-accounts'}" class="p-5">
+            <form th:action="@{/finance/settings/bank-accounts}" method="post"
+                  class="flex flex-wrap items-end gap-3 pb-5 border-b border-slate-100">
+                <div class="flex-1 min-w-40">
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Account name</label>
+                    <input type="text" name="name" required placeholder="e.g. School Fees Account"
+                           class="w-full rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Bank</label>
+                    <input type="text" name="bank" required placeholder="e.g. Equity Bank"
+                           class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Account No</label>
+                    <input type="text" name="accountNo" required
+                           class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Branch</label>
+                    <input type="text" name="branch" class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Add</button>
+            </form>
+            <table class="w-full text-sm mt-2">
+                <tbody>
+                <tr th:each="a : ${bankAccounts}" class="border-b border-slate-50">
+                    <td class="py-2.5 font-medium text-slate-700" th:text="${a.name}"></td>
+                    <td class="py-2.5 text-slate-600" th:text="${a.bank}"></td>
+                    <td class="py-2.5 font-mono text-xs" th:text="${a.accountNo}"></td>
+                    <td class="py-2.5 text-slate-500" th:text="${a.branch}"></td>
+                    <td class="py-2.5 text-right">
+                        <form th:action="@{'/finance/settings/bank-accounts/' + ${a.id} + '/delete'}" method="post" class="inline">
+                            <button type="submit" class="p-1 text-red-400 hover:text-red-600">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(bankAccounts)}">
+                    <td class="py-10 text-center text-slate-400">No bank accounts yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Ledger accounts -->
+        <div th:if="${tab == 'ledger-accounts'}" class="p-5">
+            <form th:action="@{/finance/settings/ledger-accounts}" method="post"
+                  class="flex flex-wrap items-end gap-3 pb-5 border-b border-slate-100">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Code</label>
+                    <input type="text" name="code" required placeholder="e.g. 4010"
+                           class="w-24 rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <div class="flex-1 min-w-48">
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Name</label>
+                    <input type="text" name="name" required placeholder="e.g. Tuition Income"
+                           class="w-full rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Type</label>
+                    <select name="type" class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="t : ${T(com.school.domain.finance.LedgerAccount.Type).values()}"
+                                th:value="${t}" th:text="${#strings.capitalize(#strings.toLowerCase(t))}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Add</button>
+            </form>
+            <table class="w-full text-sm mt-2">
+                <tbody>
+                <tr th:each="a : ${ledgerAccounts}" class="border-b border-slate-50">
+                    <td class="py-2.5 font-mono text-xs w-20" th:text="${a.code}"></td>
+                    <td class="py-2.5 font-medium text-slate-700" th:text="${a.name}"></td>
+                    <td class="py-2.5">
+                        <span class="text-xs bg-slate-100 rounded-full px-2.5 py-0.5 text-slate-600"
+                              th:text="${#strings.capitalize(#strings.toLowerCase(a.type))}"></span>
+                    </td>
+                    <td class="py-2.5 text-right">
+                        <form th:if="${!a.system}" th:action="@{'/finance/settings/ledger-accounts/' + ${a.id} + '/delete'}"
+                              method="post" class="inline">
+                            <button type="submit" class="p-1 text-red-400 hover:text-red-600">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(ledgerAccounts)}">
+                    <td class="py-10 text-center text-slate-400">No ledger accounts yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Receipt settings -->
+        <div th:if="${tab == 'receipt'}" class="p-5 max-w-lg">
+            <form th:action="@{/finance/settings/receipt}" method="post" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Receipt format</label>
+                    <label class="flex items-start gap-3 border border-slate-200 rounded-xl p-4 mb-3 cursor-pointer">
+                        <input type="radio" name="receiptFormat" value="THERMAL"
+                               th:checked="${settings.receiptFormat.name() == 'THERMAL'}"
+                               class="mt-1 w-4 h-4 accent-brand-700">
+                        <span>
+                            <span class="font-semibold text-slate-700 block">Thermal printer (58mm)</span>
+                            <span class="text-xs text-slate-500">Compact ESC/POS-friendly layout for roll printers</span>
+                        </span>
+                    </label>
+                    <label class="flex items-start gap-3 border border-slate-200 rounded-xl p-4 cursor-pointer">
+                        <input type="radio" name="receiptFormat" value="A4"
+                               th:checked="${settings.receiptFormat.name() == 'A4'}"
+                               class="mt-1 w-4 h-4 accent-brand-700">
+                        <span>
+                            <span class="font-semibold text-slate-700 block">A4 continuous feed (Epson LX-350)</span>
+                            <span class="text-xs text-slate-500">Full-page receipt for dot-matrix printers</span>
+                        </span>
+                    </label>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Receipt number prefix</label>
+                    <input type="text" name="receiptPrefix" th:value="${settings.receiptPrefix}" maxlength="10"
+                           class="w-40 rounded-lg border border-slate-300 text-sm py-2 px-3">
+                    <p class="text-xs text-slate-400 mt-1"
+                       th:text="'Next receipt: ' + ${settings.receiptPrefix} + '-' + ${#numbers.formatInteger(settings.nextReceiptNo, 6)}"></p>
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">
+                    Save settings
+                </button>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

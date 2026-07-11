@@ -73,6 +73,15 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final com.school.repository.timetable.LessonCardRepository lessonCardRepository;
     private final com.school.repository.library.BookRepository bookRepository;
     private final com.school.service.library.LibraryService libraryService;
+    private final com.school.repository.finance.FeeVoteheadRepository voteheadRepository;
+    private final com.school.repository.finance.LedgerAccountRepository ledgerAccountRepository;
+    private final com.school.repository.finance.BankAccountRepository bankAccountRepository;
+    private final com.school.repository.finance.GovAllocationRepository govAllocationRepository;
+    private final com.school.repository.finance.SupplierRepository supplierRepository;
+    private final com.school.repository.finance.SupplierInvoiceRepository supplierInvoiceRepository;
+    private final com.school.repository.finance.ExpenseRepository expenseRepository;
+    private final com.school.service.finance.FeesService feesService;
+    private final com.school.service.finance.CollectionService collectionService;
 
     public DemoDataSeeder(SchoolRepository schoolRepository, UserRepository userRepository,
                           RoleRepository roleRepository, SchoolClassRepository schoolClassRepository,
@@ -87,7 +96,16 @@ public class DemoDataSeeder implements CommandLineRunner {
                           com.school.repository.timetable.PeriodRepository periodRepository,
                           com.school.repository.timetable.LessonCardRepository lessonCardRepository,
                           com.school.repository.library.BookRepository bookRepository,
-                          com.school.service.library.LibraryService libraryService) {
+                          com.school.service.library.LibraryService libraryService,
+                          com.school.repository.finance.FeeVoteheadRepository voteheadRepository,
+                          com.school.repository.finance.LedgerAccountRepository ledgerAccountRepository,
+                          com.school.repository.finance.BankAccountRepository bankAccountRepository,
+                          com.school.repository.finance.GovAllocationRepository govAllocationRepository,
+                          com.school.repository.finance.SupplierRepository supplierRepository,
+                          com.school.repository.finance.SupplierInvoiceRepository supplierInvoiceRepository,
+                          com.school.repository.finance.ExpenseRepository expenseRepository,
+                          com.school.service.finance.FeesService feesService,
+                          com.school.service.finance.CollectionService collectionService) {
         this.schoolRepository = schoolRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -106,6 +124,15 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.lessonCardRepository = lessonCardRepository;
         this.bookRepository = bookRepository;
         this.libraryService = libraryService;
+        this.voteheadRepository = voteheadRepository;
+        this.ledgerAccountRepository = ledgerAccountRepository;
+        this.bankAccountRepository = bankAccountRepository;
+        this.govAllocationRepository = govAllocationRepository;
+        this.supplierRepository = supplierRepository;
+        this.supplierInvoiceRepository = supplierInvoiceRepository;
+        this.expenseRepository = expenseRepository;
+        this.feesService = feesService;
+        this.collectionService = collectionService;
     }
 
     @Override
@@ -120,6 +147,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             seedAcademics();
             seedTimetable();
             seedLibrary();
+            seedFinance();
         } finally {
             TenantContext.clear();
         }
@@ -415,6 +443,134 @@ public class DemoDataSeeder implements CommandLineRunner {
             }
         }
         log.info("Seeded {} library titles with circulation", titles.size());
+    }
+
+    private void seedFinance() {
+        if (voteheadRepository.count() > 0) {
+            return;
+        }
+        log.info("Seeding demo finance");
+        // Voteheads mirroring the reference school
+        record Vote(String name, int priority, com.school.domain.finance.FeeVotehead.AppliesTo applies) {}
+        List<Vote> votes = List.of(
+                new Vote("ADMISSION FEE", 1, com.school.domain.finance.FeeVotehead.AppliesTo.ALL),
+                new Vote("TUITION FEES", 2, com.school.domain.finance.FeeVotehead.AppliesTo.ALL),
+                new Vote("TRANSPORT", 3, com.school.domain.finance.FeeVotehead.AppliesTo.DAY),
+                new Vote("BOARDING FEES", 3, com.school.domain.finance.FeeVotehead.AppliesTo.BOARDING),
+                new Vote("BOOK FUND", 4, com.school.domain.finance.FeeVotehead.AppliesTo.ALL),
+                new Vote("STATIONERY FUND- ANNUAL", 5, com.school.domain.finance.FeeVotehead.AppliesTo.ALL),
+                new Vote("LEARNING ACTIVITIES- ANNUAL", 6, com.school.domain.finance.FeeVotehead.AppliesTo.ALL),
+                new Vote("LUNCH PROGRAMME", 7, com.school.domain.finance.FeeVotehead.AppliesTo.DAY));
+        java.util.Map<String, com.school.domain.finance.FeeVotehead> byName = new java.util.HashMap<>();
+        for (Vote vote : votes) {
+            com.school.domain.finance.FeeVotehead votehead = new com.school.domain.finance.FeeVotehead();
+            votehead.setName(vote.name());
+            votehead.setPriority(vote.priority());
+            votehead.setAppliesTo(vote.applies());
+            byName.put(vote.name(), voteheadRepository.save(votehead));
+        }
+
+        // Chart of accounts (minimal Kenyan school set)
+        record Ledger(String code, String name, com.school.domain.finance.LedgerAccount.Type type) {}
+        for (Ledger l : List.of(
+                new Ledger("4000", "School Fees Income", com.school.domain.finance.LedgerAccount.Type.INCOME),
+                new Ledger("4100", "Government Capitation", com.school.domain.finance.LedgerAccount.Type.INCOME),
+                new Ledger("4200", "Rental & Other Income", com.school.domain.finance.LedgerAccount.Type.INCOME),
+                new Ledger("5000", "Salaries & Wages", com.school.domain.finance.LedgerAccount.Type.EXPENSE),
+                new Ledger("5100", "Utilities", com.school.domain.finance.LedgerAccount.Type.EXPENSE),
+                new Ledger("5200", "Food & Catering", com.school.domain.finance.LedgerAccount.Type.EXPENSE),
+                new Ledger("5300", "Transport & Fuel", com.school.domain.finance.LedgerAccount.Type.EXPENSE),
+                new Ledger("5400", "Repairs & Maintenance", com.school.domain.finance.LedgerAccount.Type.EXPENSE),
+                new Ledger("1000", "Cash & Bank", com.school.domain.finance.LedgerAccount.Type.ASSET))) {
+            com.school.domain.finance.LedgerAccount account = new com.school.domain.finance.LedgerAccount();
+            account.setCode(l.code());
+            account.setName(l.name());
+            account.setType(l.type());
+            ledgerAccountRepository.save(account);
+        }
+
+        com.school.domain.finance.BankAccount bank = new com.school.domain.finance.BankAccount();
+        bank.setName("School Fees Collection");
+        bank.setBank("Equity Bank");
+        bank.setAccountNo("0250198765432");
+        bank.setBranch("Nanyuki");
+        bankAccountRepository.save(bank);
+
+        // Fee structure for the current term, invoiced for all classes
+        com.school.domain.core.Term term = termRepository.findFirstByCurrentTrue().orElseThrow();
+        for (SchoolClass schoolClass : schoolClassRepository.findAllByOrderByLevelOrder()) {
+            int level = schoolClass.getLevelOrder();
+            feesService.setFee(schoolClass.getId(), term.getId(), byName.get("TUITION FEES").getId(),
+                    java.math.BigDecimal.valueOf(6500 + level * 500L));
+            feesService.setFee(schoolClass.getId(), term.getId(), byName.get("TRANSPORT").getId(),
+                    java.math.BigDecimal.valueOf(3000));
+            feesService.setFee(schoolClass.getId(), term.getId(), byName.get("BOOK FUND").getId(),
+                    java.math.BigDecimal.valueOf(1200));
+            feesService.setFee(schoolClass.getId(), term.getId(), byName.get("STATIONERY FUND- ANNUAL").getId(),
+                    java.math.BigDecimal.valueOf(800));
+            feesService.setFee(schoolClass.getId(), term.getId(), byName.get("LUNCH PROGRAMME").getId(),
+                    java.math.BigDecimal.valueOf(2500));
+            feesService.generateInvoices(schoolClass.getId(), term.getId());
+        }
+
+        // Payments: ~70% of students pay 40–100% of their bill
+        Random random = new Random(4040);
+        for (Student student : studentRepository.findAll()) {
+            if (student.getStatus() != Student.Status.ACTIVE || random.nextInt(10) >= 7) {
+                continue;
+            }
+            java.math.BigDecimal balance = feesService.balance(student.getId(), term.getId());
+            if (balance.signum() <= 0) {
+                continue;
+            }
+            double fraction = 0.4 + random.nextDouble() * 0.6;
+            java.math.BigDecimal amount = balance.multiply(java.math.BigDecimal.valueOf(fraction))
+                    .setScale(0, java.math.RoundingMode.DOWN);
+            com.school.domain.finance.FeePayment.Mode mode = switch (random.nextInt(3)) {
+                case 0 -> com.school.domain.finance.FeePayment.Mode.CASH;
+                case 1 -> com.school.domain.finance.FeePayment.Mode.MPESA;
+                default -> com.school.domain.finance.FeePayment.Mode.BANK;
+            };
+            collectionService.collect(student.getId(), term.getId(), amount,
+                    java.time.LocalDate.now().minusDays(random.nextInt(45)), mode,
+                    mode == com.school.domain.finance.FeePayment.Mode.MPESA
+                            ? "S" + (10000000 + random.nextInt(89999999)) : null,
+                    null);
+        }
+
+        // Capitation, income, expenses, suppliers
+        com.school.domain.finance.GovAllocation allocation = new com.school.domain.finance.GovAllocation();
+        allocation.setTerm(term);
+        allocation.setAmount(java.math.BigDecimal.valueOf(295000));
+        allocation.setStudentsCount(210);
+        allocation.setRemarks("FPE capitation tranche 1");
+        govAllocationRepository.save(allocation);
+
+        com.school.domain.finance.Supplier supplier = new com.school.domain.finance.Supplier();
+        supplier.setName("Text Book Centre Ltd");
+        supplier.setPhone("0722000111");
+        supplier.setKraPin("P051234567A");
+        supplier = supplierRepository.save(supplier);
+        com.school.domain.finance.SupplierInvoice supplierInvoice = new com.school.domain.finance.SupplierInvoice();
+        supplierInvoice.setSupplier(supplier);
+        supplierInvoice.setInvoiceNo("TBC-8891");
+        supplierInvoice.setAmount(java.math.BigDecimal.valueOf(86500));
+        supplierInvoice.setDescription("Grade 7-9 course books");
+        supplierInvoiceRepository.save(supplierInvoice);
+
+        var utilityLedger = ledgerAccountRepository.findAllByOrderByCode().stream()
+                .filter(l -> l.getCode().equals("5100")).findFirst().orElse(null);
+        for (int i = 0; i < 6; i++) {
+            com.school.domain.finance.Expense expense = new com.school.domain.finance.Expense();
+            expense.setVoucherNo(collectionService.nextVoucherNo());
+            expense.setPayee(List.of("Kenya Power", "Nanyuki Water Co", "Naivas Wholesale",
+                    "Shell Nanyuki", "Jua Kali Repairs", "Safaricom PLC").get(i));
+            expense.setLedgerAccount(utilityLedger);
+            expense.setAmount(java.math.BigDecimal.valueOf(4500 + random.nextInt(30000)));
+            expense.setDate(java.time.LocalDate.now().minusDays(random.nextInt(60)));
+            expenseRepository.save(expense);
+        }
+        log.info("Seeded finance: voteheads, structures, invoices and payments");
     }
 
     private String pick(Random random, List<String> options) {

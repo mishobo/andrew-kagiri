@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Collect Fees</title>
+</head>
+<body>
+<main layout:fragment="content" x-data="{ collectModal: false }">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div th:if="${receiptId}" x-data="{ show: true }" x-show="show"
+         class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-xl px-4 py-3 flex items-center gap-3">
+        <span class="flex-1">Payment recorded successfully.</span>
+        <a th:href="@{'/finance/collect/' + ${receiptId} + '/receipt'}" target="_blank"
+           class="bg-emerald-600 text-white rounded-lg px-3 py-1.5 text-xs font-semibold">Print receipt</a>
+        <button @click="show = false" class="text-emerald-500">✕</button>
+    </div>
+
+    <div class="mb-6 flex items-start justify-between">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800">Collect Fees</h2>
+            <p class="text-slate-500 mt-1">Record fee payments and print receipts</p>
+        </div>
+        <button @click="collectModal = true"
+                class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">+ Collect Payment</button>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="p-5 flex flex-wrap items-end gap-3 border-b border-slate-100">
+            <form th:action="@{/finance/collect}" method="get" class="flex flex-wrap items-end gap-3 flex-1">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">From</label>
+                    <input type="date" name="from" th:value="${from}" class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">To</label>
+                    <input type="date" name="to" th:value="${to}" class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <button type="submit" class="border border-slate-300 rounded-lg px-4 py-2 text-sm font-medium text-slate-600">Filter</button>
+            </form>
+            <div class="text-sm text-slate-500">
+                Total collected: <span class="font-bold text-slate-800"
+                th:text="'KES ' + ${#numbers.formatDecimal(total, 0, 'COMMA', 2, 'POINT')}"></span>
+            </div>
+            <a th:href="@{/finance/collect/export(from=${from}, to=${to})}"
+               class="border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">CSV</a>
+        </div>
+
+        <table class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">Receipt No</th>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Student</th>
+                <th class="px-4 py-3">Class</th>
+                <th class="px-4 py-3 text-right">Amount (KES)</th>
+                <th class="px-4 py-3">Mode</th>
+                <th class="px-4 py-3">Reference</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="p : ${payments}" class="border-b border-slate-50 hover:bg-slate-50/60">
+                <td class="px-6 py-3 font-mono font-semibold text-brand-600" th:text="${p.receiptNo}"></td>
+                <td class="px-4 py-3 text-slate-500" th:text="${#temporals.format(p.date, 'd MMM yyyy')}"></td>
+                <td class="px-4 py-3">
+                    <div class="font-medium text-slate-700" th:text="${p.student.name}"></div>
+                    <div class="text-xs text-slate-400 font-mono" th:text="${p.student.admNo}"></div>
+                </td>
+                <td class="px-4 py-3 text-slate-500" th:text="${p.student.schoolClass.name}"></td>
+                <td class="px-4 py-3 text-right font-mono font-semibold"
+                    th:text="${#numbers.formatDecimal(p.amount, 0, 'COMMA', 2, 'POINT')}"></td>
+                <td class="px-4 py-3">
+                    <span class="text-xs bg-slate-100 rounded-full px-2.5 py-0.5 text-slate-600" th:text="${p.mode}"></span>
+                </td>
+                <td class="px-4 py-3 text-xs text-slate-500" th:text="${p.reference}"></td>
+                <td class="px-4 py-3 text-right">
+                    <a th:href="@{'/finance/collect/' + ${p.id} + '/receipt'}" target="_blank"
+                       class="text-xs font-semibold text-brand-600 hover:underline">Receipt</a>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(payments)}">
+                <td colspan="8" class="px-6 py-12 text-center text-slate-400">No payments in this period.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Collect modal -->
+    <div x-show="collectModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+         @click.self="collectModal = false" @keydown.escape.window="collectModal = false">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+            <h3 class="font-bold text-lg text-slate-800">Collect Payment</h3>
+            <form th:action="@{/finance/collect}" method="post" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Student</label>
+                    <select name="studentId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">Select student</option>
+                        <option th:each="s : ${students}" th:value="${s.id}"
+                                th:text="${s.admNo} + ' — ' + ${s.name}"></option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Term</label>
+                        <select name="termId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option th:each="t : ${terms}" th:value="${t.id}"
+                                    th:text="${t.name} + ' ' + ${t.academicYear.year}"
+                                    th:selected="${t.id == currentTerm.id}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Amount (KES)</label>
+                        <input type="number" name="amount" step="0.01" min="1" required
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Date</label>
+                        <input type="date" name="date" th:value="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Mode</label>
+                        <select name="mode" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option value="CASH">Cash</option>
+                            <option value="MPESA">M-Pesa</option>
+                            <option value="BANK">Bank</option>
+                            <option value="CHEQUE">Cheque</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Reference <span class="text-slate-400">(M-Pesa code, slip no…)</span></label>
+                    <input type="text" name="reference" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Bank account <span class="text-slate-400">(for bank/cheque)</span></label>
+                    <select name="bankAccountId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">None</option>
+                        <option th:each="b : ${bankAccounts}" th:value="${b.id}"
+                                th:text="${b.name} + ' — ' + ${b.bank}"></option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="collectModal = false"
+                            class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold">Receive payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

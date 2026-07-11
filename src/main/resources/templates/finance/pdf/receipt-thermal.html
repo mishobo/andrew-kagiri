@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <style>
+        /* 58mm thermal roll: ~48mm printable width */
+        @page { size: 58mm 210mm; margin: 4mm; }
+        body { font-family: 'Courier New', monospace; font-size: 8pt; margin: 0; }
+        .center { text-align: center; }
+        .line { border-top: 1px dashed #000; margin: 4px 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+        td { padding: 1px 0; vertical-align: top; }
+        .right { text-align: right; }
+        .bold { font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="center bold" th:text="${school.name}">SCHOOL NAME</div>
+<div class="center" th:text="${school.address}">Address</div>
+<div class="center" th:text="'Tel: ' + ${school.phone}">Tel</div>
+<div class="line"></div>
+<div class="center bold">OFFICIAL RECEIPT</div>
+<div class="line"></div>
+<table>
+    <tr><td>Receipt No:</td><td class="right bold" th:text="${payment.receiptNo}">RCT-000001</td></tr>
+    <tr><td>Date:</td><td class="right" th:text="${#temporals.format(payment.date, 'dd/MM/yyyy')}">01/01/2026</td></tr>
+    <tr><td>ADM No:</td><td class="right" th:text="${payment.student.admNo}">FLC-000101</td></tr>
+    <tr><td colspan="2" th:text="${payment.student.name}">STUDENT NAME</td></tr>
+    <tr><td>Class:</td><td class="right" th:text="${payment.student.schoolClass.name}">GRADE 1</td></tr>
+    <tr><td>Term:</td><td class="right" th:text="${payment.term.name} + ' ' + ${payment.term.academicYear.year}">Term 2 2026</td></tr>
+</table>
+<div class="line"></div>
+<table>
+    <tr class="bold"><td>AMOUNT PAID</td>
+        <td class="right" th:text="'KES ' + ${#numbers.formatDecimal(payment.amount, 0, 'COMMA', 2, 'POINT')}">KES 0.00</td></tr>
+    <tr><td>Mode:</td><td class="right" th:text="${payment.mode}">CASH</td></tr>
+    <tr th:if="${payment.reference != null}"><td>Ref:</td><td class="right" th:text="${payment.reference}"></td></tr>
+</table>
+<div class="line"></div>
+<table>
+    <tr><td>Balance:</td>
+        <td class="right bold" th:text="'KES ' + ${#numbers.formatDecimal(balance, 0, 'COMMA', 2, 'POINT')}">KES 0.00</td></tr>
+</table>
+<div class="line"></div>
+<div class="center">Thank you</div>
+<div class="center" th:text="'Served on ' + ${#temporals.format(payment.createdAt, 'dd/MM/yyyy HH:mm')}"></div>
+</body>
+</html>

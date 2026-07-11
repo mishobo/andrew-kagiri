@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Pay Suppliers</title>
+</head>
+<body>
+<main layout:fragment="content" x-data="{ addSupplier: false, addInvoice: false }">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6 flex items-start justify-between">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800">Pay Suppliers</h2>
+            <p class="text-slate-500 mt-1">Track supplier invoices, payments and outstanding balances</p>
+        </div>
+        <div class="flex gap-2">
+            <button @click="addSupplier = true"
+                    class="border border-slate-300 rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">+ Supplier</button>
+            <button @click="addInvoice = true"
+                    class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">+ Invoice</button>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <table class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">Invoice No</th>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Supplier</th>
+                <th class="px-4 py-3">Description</th>
+                <th class="px-4 py-3 text-right">Amount</th>
+                <th class="px-4 py-3 text-right">Paid</th>
+                <th class="px-4 py-3 text-right">Outstanding</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="inv : ${invoices}" class="border-b border-slate-50 hover:bg-slate-50/60"
+                x-data="{ pay: false }"
+                th:with="paidAmount=${paid.get(inv.id)}, outstanding=${inv.amount - paidAmount}">
+                <td class="px-6 py-3 font-mono font-semibold text-brand-600" th:text="${inv.invoiceNo}"></td>
+                <td class="px-4 py-3 text-slate-500" th:text="${#temporals.format(inv.date, 'd MMM yyyy')}"></td>
+                <td class="px-4 py-3 font-medium text-slate-700" th:text="${inv.supplier.name}"></td>
+                <td class="px-4 py-3 text-xs text-slate-500" th:text="${inv.description}"></td>
+                <td class="px-4 py-3 text-right font-mono" th:text="${#numbers.formatDecimal(inv.amount, 0, 'COMMA', 2, 'POINT')}"></td>
+                <td class="px-4 py-3 text-right font-mono text-emerald-600" th:text="${#numbers.formatDecimal(paidAmount, 0, 'COMMA', 2, 'POINT')}"></td>
+                <td class="px-4 py-3 text-right font-mono font-bold"
+                    th:classappend="${outstanding > 0} ? 'text-red-600' : 'text-emerald-600'"
+                    th:text="${#numbers.formatDecimal(outstanding, 0, 'COMMA', 2, 'POINT')}"></td>
+                <td class="px-4 py-3 text-right">
+                    <button th:if="${outstanding > 0}" @click="pay = true"
+                            class="text-xs font-semibold bg-brand-700 text-white rounded-lg px-3 py-1.5">Pay</button>
+                    <span th:if="${outstanding <= 0}" class="text-xs bg-emerald-50 text-emerald-600 rounded-full px-2.5 py-0.5">Settled</span>
+
+                    <!-- pay modal -->
+                    <div x-show="pay" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+                         @click.self="pay = false">
+                        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 text-left">
+                            <h3 class="font-bold text-slate-800" th:text="'Pay ' + ${inv.supplier.name}"></h3>
+                            <p class="text-xs text-slate-500 mt-1"
+                               th:text="'Invoice ' + ${inv.invoiceNo} + ' — outstanding KES ' + ${#numbers.formatDecimal(outstanding, 0, 'COMMA', 2, 'POINT')}"></p>
+                            <form th:action="@{/finance/suppliers/payments}" method="post" class="mt-4 space-y-3">
+                                <input type="hidden" name="supplierInvoiceId" th:value="${inv.id}">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Amount (KES)</label>
+                                    <input type="number" name="amount" step="0.01" min="1" th:value="${outstanding}" required
+                                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 mb-1">Mode</label>
+                                        <select name="mode" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                            <option value="BANK">Bank</option>
+                                            <option value="MPESA">M-Pesa</option>
+                                            <option value="CHEQUE">Cheque</option>
+                                            <option value="CASH">Cash</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 mb-1">Reference</label>
+                                        <input type="text" name="reference"
+                                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                    </div>
+                                </div>
+                                <div class="flex justify-end gap-2">
+                                    <button type="button" @click="pay = false"
+                                            class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold">Pay</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(invoices)}">
+                <td colspan="8" class="px-6 py-12 text-center text-slate-400">No supplier invoices yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Add supplier modal -->
+    <div x-show="addSupplier" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+         @click.self="addSupplier = false">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+            <h3 class="font-bold text-lg text-slate-800">Add Supplier</h3>
+            <form th:action="@{/finance/suppliers}" method="post" class="mt-4 space-y-3">
+                <input type="text" name="name" required placeholder="Supplier name"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="text" name="phone" placeholder="Phone"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="email" name="email" placeholder="Email"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="text" name="kraPin" placeholder="KRA PIN"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="addSupplier = false"
+                            class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold">Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add invoice modal -->
+    <div x-show="addInvoice" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+         @click.self="addInvoice = false">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+            <h3 class="font-bold text-lg text-slate-800">Record Supplier Invoice</h3>
+            <form th:action="@{/finance/suppliers/invoices}" method="post" class="mt-4 space-y-3">
+                <select name="supplierId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Select supplier</option>
+                    <option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}"></option>
+                </select>
+                <input type="text" name="invoiceNo" required placeholder="Invoice number"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="number" name="amount" step="0.01" min="1" required placeholder="Amount (KES)"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="date" name="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input type="text" name="description" placeholder="Description"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="addInvoice = false"
+                            class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold">Record</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

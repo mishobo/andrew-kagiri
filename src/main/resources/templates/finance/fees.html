@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Fees / Invoicing</title>
+</head>
+<body>
+<main layout:fragment="content" x-data="{ addVotehead: false }">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Fees / Invoicing</h2>
+        <p class="text-slate-500 mt-1">Manage fee voteheads, fee structures, and student invoicing</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="px-5 pt-4 border-b border-slate-100 flex gap-1 flex-wrap">
+            <a th:each="t : ${ { {'voteheads','Voteheads'}, {'set-fees','Set Fees & Invoice'},
+                                {'recurring','Recurring Fees'}, {'invoice-student','Invoice per Student'},
+                                {'adjustment','Fees Adjustment'}, {'close-term','Close Term'} } }"
+               th:href="@{/finance/fees(tab=${t[0]})}"
+               th:classappend="${tab == t[0]} ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500'"
+               class="px-3.5 py-2.5 text-sm border-b-2 -mb-px" th:text="${t[1]}"></a>
+        </div>
+
+        <!-- VOTEHEADS -->
+        <div th:if="${tab == 'voteheads'}">
+            <div class="p-5 flex justify-end">
+                <button @click="addVotehead = true"
+                        class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">+ Add Votehead</button>
+            </div>
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-6 py-3">Priority</th>
+                    <th class="px-4 py-3">Name</th>
+                    <th class="px-4 py-3">Applies To</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="v : ${voteheads}" class="border-b border-slate-50 hover:bg-slate-50/60">
+                    <td class="px-6 py-3 text-slate-400 font-mono" th:text="${v.priority}">1</td>
+                    <td class="px-4 py-3">
+                        <span class="font-semibold text-slate-700" th:text="${v.name}">TUITION FEES</span>
+                        <span th:if="${v.system}"
+                              class="ml-2 text-[10px] font-bold uppercase bg-amber-50 text-amber-600 border border-amber-200 rounded-full px-2 py-0.5">System</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-600"
+                        th:text="${v.appliesTo.name() == 'ALL' ? 'All Students' : (#strings.capitalize(#strings.toLowerCase(v.appliesTo)) + ' only')}"></td>
+                    <td class="px-4 py-3">
+                        <span th:classappend="${v.active} ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'"
+                              class="inline-block text-xs font-medium border rounded-full px-2.5 py-0.5"
+                              th:text="${v.active ? '✓ Active' : 'Inactive'}"></span>
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <form th:action="@{'/finance/fees/voteheads/' + ${v.id} + '/toggle'}" method="post" class="inline">
+                            <button type="submit" class="text-xs font-semibold text-brand-600 hover:underline mr-2"
+                                    th:text="${v.active ? 'Deactivate' : 'Activate'}"></button>
+                        </form>
+                        <form th:if="${!v.system}" th:action="@{'/finance/fees/voteheads/' + ${v.id} + '/delete'}"
+                              method="post" class="inline" onsubmit="return confirm('Delete this votehead?')">
+                            <button type="submit" class="text-xs font-semibold text-red-500 hover:underline">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- SET FEES & INVOICE -->
+        <div th:if="${tab == 'set-fees'}" class="p-5" x-data="{ setFees: false }">
+            <div class="flex justify-end mb-4">
+                <button @click="setFees = true"
+                        class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">+ Set Fees</button>
+            </div>
+
+            <!-- edit panel for a chosen class+term -->
+            <div th:if="${structures != null}" class="mb-6 border border-brand-100 bg-brand-50/40 rounded-2xl p-5">
+                <h3 class="font-semibold text-slate-800 mb-3">Edit fee amounts</h3>
+                <form th:action="@{/finance/fees/set-fees}" method="post">
+                    <input type="hidden" name="classId" th:value="${editClassId}">
+                    <input type="hidden" name="termId" th:value="${editTermId}">
+                    <div class="grid sm:grid-cols-3 gap-3">
+                        <div th:each="v : ${voteheads}" th:if="${v.active && !v.system}">
+                            <label class="block text-xs font-medium text-slate-500 mb-1" th:text="${v.name}"></label>
+                            <input type="number" step="0.01" min="0" th:name="'amount_' + ${v.id}"
+                                   th:value="${#lists.isEmpty(structures.?[votehead.id == __${v.id}__]) ? '' :
+                                              structures.^[votehead.id == __${v.id}__].amount}"
+                                   class="w-full rounded-lg border border-slate-300 text-sm py-2 px-3">
+                        </div>
+                    </div>
+                    <button type="submit" class="mt-4 bg-brand-700 text-white rounded-lg px-5 py-2 text-sm font-semibold">
+                        Save fee amounts
+                    </button>
+                </form>
+            </div>
+
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-6 py-3">#</th>
+                    <th class="px-4 py-3">Year</th>
+                    <th class="px-4 py-3">Term</th>
+                    <th class="px-4 py-3">Class</th>
+                    <th class="px-4 py-3 text-center">Voteheads</th>
+                    <th class="px-4 py-3 text-right">Total Amount</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r, it : ${rows}" class="border-b border-slate-50 hover:bg-slate-50/60">
+                    <td class="px-6 py-3 text-slate-400" th:text="${it.count}">1</td>
+                    <td class="px-4 py-3 font-medium" th:text="${r.term.academicYear.year}">2026</td>
+                    <td class="px-4 py-3" th:text="${r.term.termNumber}">2</td>
+                    <td class="px-4 py-3 font-semibold text-slate-700" th:text="${r.schoolClass.name}">GRADE 1</td>
+                    <td class="px-4 py-3 text-center text-slate-500" th:text="${r.voteheads}">15</td>
+                    <td class="px-4 py-3 text-right font-mono font-semibold"
+                        th:text="${#numbers.formatDecimal(r.total, 0, 'COMMA', 2, 'POINT')}">64,500.00</td>
+                    <td class="px-4 py-3">
+                        <span th:classappend="${r.invoiced} ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-amber-50 text-amber-600 border-amber-200'"
+                              class="inline-block text-xs font-medium border rounded-full px-2.5 py-0.5"
+                              th:text="${r.invoiced ? 'Invoiced' : 'Not Invoiced'}"></span>
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <a th:href="@{/finance/fees(tab='set-fees', classId=${r.schoolClass.id}, termId=${r.term.id})}"
+                           class="text-xs font-semibold text-brand-600 hover:underline mr-2">Edit</a>
+                        <form th:action="@{/finance/fees/generate}" method="post" class="inline">
+                            <input type="hidden" name="classId" th:value="${r.schoolClass.id}">
+                            <input type="hidden" name="termId" th:value="${r.term.id}">
+                            <button type="submit" class="text-xs font-semibold bg-brand-700 text-white rounded-lg px-3 py-1.5">
+                                Generate
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(rows)}">
+                    <td colspan="8" class="px-6 py-12 text-center text-slate-400">No fee structures yet — click “Set Fees”.</td>
+                </tr>
+                </tbody>
+            </table>
+
+            <!-- Set fees modal (pick class + term) -->
+            <div x-show="setFees" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+                 @click.self="setFees = false">
+                <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+                    <h3 class="font-bold text-lg text-slate-800">Set fees for…</h3>
+                    <form th:action="@{/finance/fees}" method="get" class="mt-4 space-y-4">
+                        <input type="hidden" name="tab" value="set-fees">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Class</label>
+                            <select name="classId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"></option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Term</label>
+                            <select name="termId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                <option th:each="t : ${terms}" th:value="${t.id}"
+                                        th:text="${t.name} + ' ' + ${t.academicYear.year}"
+                                        th:selected="${t.id == currentTerm.id}"></option>
+                            </select>
+                        </div>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" @click="setFees = false"
+                                    class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                            <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold">Continue</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- RECURRING FEES -->
+        <div th:if="${tab == 'recurring'}" class="p-8 max-w-lg">
+            <h3 class="font-semibold text-slate-800">Carry fee structures forward</h3>
+            <p class="text-sm text-slate-500 mt-1">Copy all class fee amounts from one term to another. Existing amounts in the target term are kept.</p>
+            <form th:action="@{/finance/fees/recurring}" method="post" class="mt-5 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">From term</label>
+                    <select name="fromTermId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option th:each="t : ${terms}" th:value="${t.id}"
+                                th:text="${t.name} + ' ' + ${t.academicYear.year}"
+                                th:selected="${t.id == currentTerm.id}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">To term</label>
+                    <select name="toTermId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option th:each="t : ${terms}" th:value="${t.id}"
+                                th:text="${t.name} + ' ' + ${t.academicYear.year}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">
+                    Carry forward
+                </button>
+            </form>
+        </div>
+
+        <!-- INVOICE PER STUDENT -->
+        <div th:if="${tab == 'invoice-student'}" class="p-5">
+            <form th:action="@{/finance/fees}" method="get" class="flex flex-wrap items-end gap-3 mb-6">
+                <input type="hidden" name="tab" value="invoice-student">
+                <div class="flex-1 min-w-64">
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Student</label>
+                    <select name="studentId" required class="w-full rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option value="">Select student</option>
+                        <option th:each="s : ${students}" th:value="${s.id}"
+                                th:text="${s.admNo} + ' — ' + ${s.name}"
+                                th:selected="${selectedStudentId != null && selectedStudentId == s.id}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Term</label>
+                    <select name="termId" class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="t : ${terms}" th:value="${t.id}"
+                                th:text="${t.name} + ' ' + ${t.academicYear.year}"
+                                th:selected="${selectedTermId == t.id}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2 text-sm font-semibold">Load</button>
+                <button th:if="${student != null}" type="button" onclick="window.print()"
+                        class="border border-slate-300 rounded-lg px-4 py-2 text-sm font-medium text-slate-600">Print</button>
+            </form>
+
+            <div th:if="${student != null}" class="border border-slate-200 rounded-2xl p-6 max-w-2xl">
+                <div class="flex justify-between items-start pb-4 border-b border-slate-100">
+                    <div>
+                        <div class="font-bold text-slate-800" th:text="${student.name}"></div>
+                        <div class="text-sm text-slate-500"
+                             th:text="${student.admNo} + ' · ' + ${student.schoolClass.name}"></div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-slate-400">Fee Invoice</div>
+                    </div>
+                </div>
+                <table class="w-full text-sm mt-4">
+                    <tbody>
+                    <tr th:each="i : ${items}" class="border-b border-slate-50">
+                        <td class="py-2 text-slate-600" th:text="${i.votehead.name}"></td>
+                        <td class="py-2 text-xs text-slate-400" th:text="${i.source}"></td>
+                        <td class="py-2 text-right font-mono"
+                            th:text="${#numbers.formatDecimal(i.amount, 0, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(items)}">
+                        <td colspan="3" class="py-8 text-center text-slate-400">No invoice items — generate invoices first.</td>
+                    </tr>
+                    </tbody>
+                    <tfoot class="font-semibold">
+                    <tr class="border-t border-slate-200">
+                        <td class="py-2" colspan="2">Total invoiced</td>
+                        <td class="py-2 text-right font-mono" th:text="${#numbers.formatDecimal(invoiced, 0, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                    <tr>
+                        <td class="py-2 text-emerald-600" colspan="2">Total paid</td>
+                        <td class="py-2 text-right font-mono text-emerald-600" th:text="${#numbers.formatDecimal(paid, 0, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                    <tr class="text-base">
+                        <td class="py-2" colspan="2">Balance due</td>
+                        <td class="py-2 text-right font-mono" th:classappend="${balance.signum() > 0} ? 'text-red-600' : 'text-emerald-600'"
+                            th:text="${#numbers.formatDecimal(balance, 0, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <div th:if="${student == null}" class="py-12 text-center text-slate-400">Select a student to view their invoice.</div>
+        </div>
+
+        <!-- FEES ADJUSTMENT -->
+        <div th:if="${tab == 'adjustment'}" class="p-5">
+            <div class="mb-5 bg-sky-50 border border-sky-100 text-sky-800 text-sm rounded-xl px-4 py-3">
+                Post a per-student adjustment against a votehead. Use a negative amount to reduce what the student owes
+                (discount/bursary) and a positive amount to add a charge.
+            </div>
+            <form th:action="@{/finance/fees/adjustment}" method="post" class="flex flex-wrap items-end gap-3 max-w-4xl">
+                <div class="flex-1 min-w-64">
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Student</label>
+                    <select name="studentId" required class="w-full rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option value="">Select student</option>
+                        <option th:each="s : ${students}" th:value="${s.id}"
+                                th:text="${s.admNo} + ' — ' + ${s.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Term</label>
+                    <select name="termId" class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="t : ${terms}" th:value="${t.id}"
+                                th:text="${t.name} + ' ' + ${t.academicYear.year}"
+                                th:selected="${selectedTermId == t.id}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Votehead</label>
+                    <select name="voteheadId" required class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="v : ${voteheads}" th:if="${v.active}" th:value="${v.id}" th:text="${v.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Amount (±KES)</label>
+                    <input type="number" name="amount" step="0.01" required
+                           class="w-36 rounded-lg border border-slate-300 text-sm py-2 px-3">
+                </div>
+                <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2 text-sm font-semibold">Post</button>
+            </form>
+        </div>
+
+        <!-- CLOSE TERM -->
+        <div th:if="${tab == 'close-term'}" class="p-5">
+            <div class="mb-5 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3">
+                <b>Irreversible.</b> Closing <b th:text="${closeTermTarget.name} + ' ' + ${closeTermTarget.academicYear.year}"></b>
+                writes every student's outstanding balance to the next term as “Balance B/F” and marks the term closed.
+                Review the preview below before confirming.
+            </div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-semibold text-slate-800"
+                    th:text="'Preview — ' + ${#lists.size(preview)} + ' students with non-zero balances'"></h3>
+                <form th:action="@{/finance/fees/close-term}" method="post"
+                      onsubmit="return confirm('Close the term and carry these balances forward? This CANNOT be undone.')">
+                    <input type="hidden" name="termId" th:value="${closeTermTarget.id}">
+                    <button type="submit" th:disabled="${closeTermTarget.closed}"
+                            class="bg-red-600 hover:bg-red-500 disabled:bg-slate-300 text-white rounded-lg px-5 py-2 text-sm font-semibold">
+                        Close Term & Carry Forward
+                    </button>
+                </form>
+            </div>
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-6 py-3">ADM No</th>
+                    <th class="px-4 py-3">Student</th>
+                    <th class="px-4 py-3">Class</th>
+                    <th class="px-4 py-3 text-right">Invoiced</th>
+                    <th class="px-4 py-3 text-right">Paid</th>
+                    <th class="px-4 py-3 text-right">Balance B/F</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${preview}" class="border-b border-slate-50">
+                    <td class="px-6 py-2.5 font-mono text-brand-600 font-semibold" th:text="${r.student.admNo}"></td>
+                    <td class="px-4 py-2.5 font-medium text-slate-700" th:text="${r.student.name}"></td>
+                    <td class="px-4 py-2.5 text-slate-500" th:text="${r.student.schoolClass.name}"></td>
+                    <td class="px-4 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(r.invoiced, 0, 'COMMA', 2, 'POINT')}"></td>
+                    <td class="px-4 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(r.paid, 0, 'COMMA', 2, 'POINT')}"></td>
+                    <td class="px-4 py-2.5 text-right font-mono font-bold"
+                        th:classappend="${r.balance.signum() > 0} ? 'text-red-600' : 'text-emerald-600'"
+                        th:text="${#numbers.formatDecimal(r.balance, 0, 'COMMA', 2, 'POINT')}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(preview)}">
+                    <td colspan="6" class="px-6 py-12 text-center text-slate-400">All balances are settled — nothing to carry forward.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add votehead modal -->
+    <div x-show="addVotehead" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+         @click.self="addVotehead = false" @keydown.escape.window="addVotehead = false">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+            <h3 class="font-bold text-lg text-slate-800">Add Votehead</h3>
+            <form th:action="@{/finance/fees/voteheads}" method="post" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Name</label>
+                    <input type="text" name="name" required placeholder="e.g. TRANSPORT"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Priority</label>
+                        <input type="number" name="priority" value="1" min="0"
+                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Applies to</label>
+                        <select name="appliesTo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option value="ALL">All Students</option>
+                            <option value="BOARDING">Boarding only</option>
+                            <option value="DAY">Day only</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="addVotehead = false"
+                            class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold">Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

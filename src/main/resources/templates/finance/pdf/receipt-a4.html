@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <style>
+        /* A4 continuous feed (Epson LX-350 dot matrix friendly: plain fonts, no colour) */
+        @page { size: A4; margin: 20mm; }
+        body { font-family: 'Courier New', monospace; font-size: 11pt; }
+        .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; }
+        h1 { font-size: 14pt; margin: 0; }
+        .meta { margin-top: 16px; width: 100%; }
+        table { width: 100%; border-collapse: collapse; }
+        .meta td { padding: 3px 0; }
+        .box { border: 1px solid #000; margin-top: 16px; }
+        .box td, .box th { border: 1px solid #000; padding: 6px 10px; text-align: left; }
+        .right { text-align: right; }
+        .bold { font-weight: bold; }
+        .footer { margin-top: 40px; }
+        .sig { display: inline-block; width: 45%; border-top: 1px solid #000; padding-top: 4px; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1 th:text="${school.name}">SCHOOL NAME</h1>
+    <div th:text="${school.address}">Address</div>
+    <div th:text="'Tel: ' + ${school.phone} + '  ·  Email: ' + ${school.email}">Tel</div>
+    <div class="bold" style="margin-top:6px;">OFFICIAL FEE RECEIPT</div>
+</div>
+
+<table class="meta">
+    <tr>
+        <td><span class="bold">Receipt No:</span> <span th:text="${payment.receiptNo}"></span></td>
+        <td class="right"><span class="bold">Date:</span> <span th:text="${#temporals.format(payment.date, 'dd MMMM yyyy')}"></span></td>
+    </tr>
+    <tr>
+        <td><span class="bold">Received from:</span> <span th:text="${payment.student.name}"></span></td>
+        <td class="right"><span class="bold">ADM No:</span> <span th:text="${payment.student.admNo}"></span></td>
+    </tr>
+    <tr>
+        <td><span class="bold">Class:</span>
+            <span th:text="${payment.student.schoolClass.name} + (${payment.student.stream != null} ? ' (' + ${payment.student.stream.name} + ')' : '')"></span></td>
+        <td class="right"><span class="bold">Term:</span>
+            <span th:text="${payment.term.name} + ' ' + ${payment.term.academicYear.year}"></span></td>
+    </tr>
+</table>
+
+<table class="box">
+    <tr>
+        <th>Description</th>
+        <th class="right">Amount (KES)</th>
+    </tr>
+    <tr>
+        <td th:text="'School fees payment — ' + ${payment.mode} +
+                     (${payment.reference != null} ? ' (Ref: ' + ${payment.reference} + ')' : '')">Payment</td>
+        <td class="right" th:text="${#numbers.formatDecimal(payment.amount, 0, 'COMMA', 2, 'POINT')}">0.00</td>
+    </tr>
+    <tr class="bold">
+        <td>Outstanding balance after this payment</td>
+        <td class="right" th:text="${#numbers.formatDecimal(balance, 0, 'COMMA', 2, 'POINT')}">0.00</td>
+    </tr>
+</table>
+
+<div class="footer">
+    <span class="sig">Received by (sign &amp; stamp)</span>
+    <span class="sig" style="float:right;">Parent / Guardian</span>
+</div>
+</body>
+</html>

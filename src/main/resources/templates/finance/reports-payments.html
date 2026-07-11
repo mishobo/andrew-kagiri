@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Payment Reports</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Payment Reports</h2>
+        <p class="text-slate-500 mt-1">Receipts, balances, arrears and votehead analysis</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="px-5 pt-4 border-b border-slate-100 flex gap-1 flex-wrap">
+            <a th:each="t : ${ { {'receipts','Receipts Analysis'}, {'balances','Fees Balances'},
+                                {'balances-as-at','Balances As At Date'}, {'summary','Fees Summary'},
+                                {'arrears','Fees Arrears'}, {'voteheads','Votehead Analysis'} } }"
+               th:href="@{/finance/reports/payments(tab=${t[0]})}"
+               th:classappend="${tab == t[0]} ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500'"
+               class="px-3.5 py-2.5 text-sm border-b-2 -mb-px" th:text="${t[1]}"></a>
+        </div>
+
+        <!-- filter bar -->
+        <form th:action="@{/finance/reports/payments}" method="get"
+              class="p-5 flex flex-wrap items-end gap-3 border-b border-slate-100">
+            <input type="hidden" name="tab" th:value="${tab}">
+            <div th:if="${tab == 'receipts'}">
+                <label class="block text-xs font-medium text-slate-500 mb-1">From</label>
+                <input type="date" name="from" th:value="${from}" class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <div th:if="${tab == 'receipts'}">
+                <label class="block text-xs font-medium text-slate-500 mb-1">To</label>
+                <input type="date" name="to" th:value="${to}" class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <div th:if="${tab != 'receipts'}">
+                <label class="block text-xs font-medium text-slate-500 mb-1">Term</label>
+                <select name="termId" class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                    <option th:each="t : ${terms}" th:value="${t.id}"
+                            th:text="${t.name} + ' ' + ${t.academicYear.year}"
+                            th:selected="${selectedTermId == t.id}"></option>
+                </select>
+            </div>
+            <div th:if="${tab == 'balances' || tab == 'balances-as-at' || tab == 'arrears'}">
+                <label class="block text-xs font-medium text-slate-500 mb-1">Class</label>
+                <select name="classId" class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                    <option value="">All classes</option>
+                    <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"
+                            th:selected="${selectedClassId != null && selectedClassId == c.id}"></option>
+                </select>
+            </div>
+            <div th:if="${tab == 'balances-as-at'}">
+                <label class="block text-xs font-medium text-slate-500 mb-1">As at</label>
+                <input type="date" name="asAt" th:value="${asAt}" class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <button type="submit" class="bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Run</button>
+        </form>
+
+        <!-- Receipts analysis -->
+        <div th:if="${tab == 'receipts'}">
+            <div class="p-5 pb-0 text-sm text-slate-500">
+                Total: <span class="font-bold text-slate-800"
+                             th:text="'KES ' + ${#numbers.formatDecimal(total, 0, 'COMMA', 2, 'POINT')}"></span>
+                across <span class="font-bold" th:text="${#lists.size(payments)}"></span> receipts
+            </div>
+            <table class="w-full text-sm mt-3">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-6 py-3">Receipt</th><th class="px-4 py-3">Date</th>
+                    <th class="px-4 py-3">Student</th><th class="px-4 py-3">Class</th>
+                    <th class="px-4 py-3">Mode</th><th class="px-4 py-3 text-right">Amount</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${payments}" class="border-b border-slate-50">
+                    <td class="px-6 py-2.5 font-mono text-brand-600" th:text="${p.receiptNo}"></td>
+                    <td class="px-4 py-2.5 text-slate-500" th:text="${#temporals.format(p.date, 'd MMM')}"></td>
+                    <td class="px-4 py-2.5 font-medium text-slate-700" th:text="${p.student.name}"></td>
+                    <td class="px-4 py-2.5 text-slate-500" th:text="${p.student.schoolClass.name}"></td>
+                    <td class="px-4 py-2.5 text-slate-500" th:text="${p.mode}"></td>
+                    <td class="px-4 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(p.amount, 0, 'COMMA', 2, 'POINT')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Balances (current / as-at / arrears share the same table shape) -->
+        <table th:if="${tab == 'balances' || tab == 'balances-as-at' || tab == 'arrears'}" class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">ADM No</th><th class="px-4 py-3">Student</th>
+                <th class="px-4 py-3">Class</th><th class="px-4 py-3">Guardian Phone</th>
+                <th class="px-4 py-3 text-right">Invoiced</th><th class="px-4 py-3 text-right">Paid</th>
+                <th class="px-4 py-3 text-right">Balance</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${rows}" class="border-b border-slate-50">
+                <td class="px-6 py-2.5 font-mono text-brand-600" th:text="${r.student.admNo}"></td>
+                <td class="px-4 py-2.5 font-medium text-slate-700" th:text="${r.student.name}"></td>
+                <td class="px-4 py-2.5 text-slate-500" th:text="${r.student.schoolClass.name}"></td>
+                <td class="px-4 py-2.5 font-mono text-xs" th:text="${r.student.guardianPhone}"></td>
+                <td class="px-4 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(r.invoiced, 0, 'COMMA', 2, 'POINT')}"></td>
+                <td class="px-4 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(r.paid, 0, 'COMMA', 2, 'POINT')}"></td>
+                <td class="px-4 py-2.5 text-right font-mono font-bold"
+                    th:classappend="${r.balance.signum() > 0} ? 'text-red-600' : 'text-emerald-600'"
+                    th:text="${#numbers.formatDecimal(r.balance, 0, 'COMMA', 2, 'POINT')}"></td>
+            </tr>
+            <tr th:if="${rows == null || #lists.isEmpty(rows)}">
+                <td colspan="7" class="px-6 py-12 text-center text-slate-400">No data for this selection.</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <!-- Fees summary per class -->
+        <table th:if="${tab == 'summary'}" class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">Class</th>
+                <th class="px-4 py-3 text-right">Invoiced (KES)</th>
+                <th class="px-4 py-3 text-right">Collected (KES)</th>
+                <th class="px-4 py-3 text-right">Outstanding (KES)</th>
+                <th class="px-4 py-3 text-right">Collection %</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="entry : ${summary}" class="border-b border-slate-50"
+                th:with="invoiced=${entry.value[0]}, collected=${entry.value[1]}">
+                <td class="px-6 py-2.5 font-semibold text-slate-700" th:text="${entry.key}"></td>
+                <td class="px-4 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(invoiced, 0, 'COMMA', 2, 'POINT')}"></td>
+                <td class="px-4 py-2.5 text-right font-mono text-emerald-600" th:text="${#numbers.formatDecimal(collected, 0, 'COMMA', 2, 'POINT')}"></td>
+                <td class="px-4 py-2.5 text-right font-mono text-red-600" th:text="${#numbers.formatDecimal(invoiced - collected, 0, 'COMMA', 2, 'POINT')}"></td>
+                <td class="px-4 py-2.5 text-right font-semibold"
+                    th:text="${invoiced == 0 ? '—' : #numbers.formatDecimal(100.0 * collected / invoiced, 1, 1) + '%'}"></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <!-- Votehead analysis -->
+        <table th:if="${tab == 'voteheads'}" class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">Votehead</th>
+                <th class="px-4 py-3 text-right">Invoiced (KES)</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${byVotehead}" class="border-b border-slate-50">
+                <td class="px-6 py-2.5 font-medium text-slate-700" th:text="${row[0]}"></td>
+                <td class="px-4 py-2.5 text-right font-mono" th:text="${#numbers.formatDecimal(row[1], 0, 'COMMA', 2, 'POINT')}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(byVotehead)}">
+                <td colspan="2" class="px-6 py-12 text-center text-slate-400">No invoices for this term.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

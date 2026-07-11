@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Gov. Allocations</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Government Allocations</h2>
+        <p class="text-slate-500 mt-1">Record capitation receipts from the government</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-6">
+        <form th:action="@{/finance/gov-allocations}" method="post" class="flex flex-wrap items-end gap-3">
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Term</label>
+                <select name="termId" required class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                    <option th:each="t : ${terms}" th:value="${t.id}"
+                            th:text="${t.name} + ' ' + ${t.academicYear.year}"
+                            th:selected="${t.id == currentTerm.id}"></option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Amount (KES)</label>
+                <input type="number" name="amount" step="0.01" min="1" required
+                       class="w-40 rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Students covered</label>
+                <input type="number" name="studentsCount" min="1"
+                       class="w-32 rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Date</label>
+                <input type="date" name="date" class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <div class="flex-1 min-w-40">
+                <label class="block text-xs font-medium text-slate-500 mb-1">Remarks</label>
+                <input type="text" name="remarks" class="w-full rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <button type="submit" class="bg-brand-700 text-white rounded-lg px-5 py-2 text-sm font-semibold">Record</button>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <table class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">Date</th>
+                <th class="px-4 py-3">Term</th>
+                <th class="px-4 py-3 text-right">Amount (KES)</th>
+                <th class="px-4 py-3 text-center">Students</th>
+                <th class="px-4 py-3">Remarks</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="g : ${allocations}" class="border-b border-slate-50">
+                <td class="px-6 py-3 text-slate-500" th:text="${#temporals.format(g.date, 'd MMM yyyy')}"></td>
+                <td class="px-4 py-3" th:text="${g.term.name} + ' ' + ${g.term.academicYear.year}"></td>
+                <td class="px-4 py-3 text-right font-mono font-semibold"
+                    th:text="${#numbers.formatDecimal(g.amount, 0, 'COMMA', 2, 'POINT')}"></td>
+                <td class="px-4 py-3 text-center text-slate-500" th:text="${g.studentsCount}"></td>
+                <td class="px-4 py-3 text-slate-500" th:text="${g.remarks}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(allocations)}">
+                <td colspan="5" class="px-6 py-12 text-center text-slate-400">No capitation receipts recorded.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

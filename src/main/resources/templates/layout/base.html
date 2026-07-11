@@ -158,9 +158,31 @@
                 </div>
             </div>
 
+            <div sec:authorize="hasAnyRole('SCHOOL_ADMIN','ACCOUNTANT')" x-data="{ groupOpen: false }">
+                <button @click="groupOpen = !groupOpen"
+                        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-600 hover:bg-brand-50 hover:text-brand-700">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"/></svg>
+                    <span x-show="sidebarOpen" x-cloak class="flex-1 text-left">Finance</span>
+                    <svg x-show="sidebarOpen" x-cloak class="w-4 h-4 transition-transform" :class="groupOpen && 'rotate-180'"
+                         fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+                </button>
+                <div x-show="groupOpen && sidebarOpen" x-cloak class="ml-8 mt-1 space-y-0.5 text-[13px]">
+                    <a th:href="@{/finance/settings}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Finance Settings</a>
+                    <a th:href="@{/finance/fees}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Fees / Invoicing</a>
+                    <a th:href="@{/finance/collect}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Collect Fees</a>
+                    <a th:href="@{/finance/gov-allocations}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Gov. Allocations</a>
+                    <a th:href="@{/finance/promissory}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Promissory Notes</a>
+                    <a th:href="@{/finance/income}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Collect Income</a>
+                    <a th:href="@{/finance/expenses}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Expenses</a>
+                    <a th:href="@{/finance/suppliers}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Pay Suppliers</a>
+                    <p class="px-3 pt-2 pb-1 text-[10px] uppercase tracking-widest text-slate-400">Reports</p>
+                    <a th:href="@{/finance/reports/payments}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Payment Reports</a>
+                    <a th:href="@{/finance/reports/accounting}" class="block px-3 py-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-700">Accounting Reports</a>
+                </div>
+            </div>
+
             <th:block sec:authorize="hasAnyRole('SCHOOL_ADMIN','ACCOUNTANT')">
                 <a th:each="item : ${ {
-                        {'Finance','Finance'},
                         {'Pocket Money','Pocket Money'},
                         {'Payroll','Payroll'},
                         {'Inventory','Inventory'} } }"
