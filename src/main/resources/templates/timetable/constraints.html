@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Constraints</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Constraints & Relationships</h2>
+        <p class="text-slate-500 mt-1">Teacher unavailability and subject scheduling rules</p>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Teacher unavailability -->
+        <div class="bg-white rounded-2xl border border-slate-200">
+            <div class="p-5 border-b border-slate-100">
+                <h3 class="font-semibold text-slate-800">Teacher Unavailability</h3>
+                <p class="text-xs text-slate-500 mt-1">The generator will never place these teachers in these slots</p>
+            </div>
+            <form th:action="@{/timetable/constraints}" method="post"
+                  class="p-5 flex flex-wrap items-end gap-3 border-b border-slate-100">
+                <div class="flex-1 min-w-40">
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Teacher</label>
+                    <select name="teacherId" required class="w-full rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="t : ${teachers}" th:value="${t.id}" th:text="${t.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Day</label>
+                    <select name="day" class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="d : ${allDays}" th:value="${d}"
+                                th:text="${#strings.capitalize(#strings.toLowerCase(d))}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Period</label>
+                    <select name="periodId" class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="p : ${periods}" th:value="${p.id}" th:text="${p.label}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">Add</button>
+            </form>
+            <table class="w-full text-sm">
+                <tbody>
+                <tr th:each="c : ${constraints}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${c.teacher.name}"></td>
+                    <td class="px-3 py-2.5 text-slate-600" th:text="${#strings.capitalize(#strings.toLowerCase(c.day))}"></td>
+                    <td class="px-3 py-2.5 text-slate-600" th:text="${c.period.label}"></td>
+                    <td class="px-3 py-2.5 text-right">
+                        <form th:action="@{'/timetable/constraints/' + ${c.id} + '/delete'}" method="post" class="inline">
+                            <button type="submit" class="p-1 text-red-400 hover:text-red-600">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(constraints)}">
+                    <td class="px-5 py-10 text-center text-slate-400">No unavailability constraints.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Subject relationships -->
+        <div class="bg-white rounded-2xl border border-slate-200">
+            <div class="p-5 border-b border-slate-100">
+                <h3 class="font-semibold text-slate-800">Subject Relationships</h3>
+                <p class="text-xs text-slate-500 mt-1">Pair subjects that must not (or must) be taught simultaneously</p>
+            </div>
+            <form th:action="@{/timetable/relationships}" method="post"
+                  class="p-5 flex flex-wrap items-end gap-3 border-b border-slate-100">
+                <div class="flex-1 min-w-36">
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Subject A</label>
+                    <select name="subjectAId" required class="w-full rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Rule</label>
+                    <select name="type" class="rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option value="MUST_NOT">must not run with</option>
+                        <option value="MUST">must run with</option>
+                    </select>
+                </div>
+                <div class="flex-1 min-w-36">
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Subject B</label>
+                    <select name="subjectBId" required class="w-full rounded-lg border border-slate-300 text-sm py-2 px-2">
+                        <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.name}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">Add</button>
+            </form>
+            <table class="w-full text-sm">
+                <tbody>
+                <tr th:each="r : ${relationships}" class="border-b border-slate-50">
+                    <td class="px-5 py-2.5 font-medium text-slate-700" th:text="${r.subjectA.name}"></td>
+                    <td class="px-3 py-2.5">
+                        <span th:classappend="${r.type.name() == 'MUST_NOT'} ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'"
+                              class="inline-block text-xs font-medium rounded-full px-2.5 py-0.5"
+                              th:text="${r.type.name() == 'MUST_NOT' ? 'must not run with' : 'must run with'}"></span>
+                    </td>
+                    <td class="px-3 py-2.5 font-medium text-slate-700" th:text="${r.subjectB.name}"></td>
+                    <td class="px-3 py-2.5 text-right">
+                        <form th:action="@{'/timetable/relationships/' + ${r.id} + '/delete'}" method="post" class="inline">
+                            <button type="submit" class="p-1 text-red-400 hover:text-red-600">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(relationships)}">
+                    <td class="px-5 py-10 text-center text-slate-400">No relationships defined.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

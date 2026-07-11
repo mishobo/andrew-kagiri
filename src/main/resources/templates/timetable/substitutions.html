@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Substitutions</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Substitutions</h2>
+        <p class="text-slate-500 mt-1">Cover lessons for absent teachers</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-6">
+        <form th:action="@{/timetable/substitutions}" method="get" class="flex flex-wrap items-end gap-4">
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Date</label>
+                <input type="date" name="date" th:value="${date}" onchange="this.form.submit()"
+                       class="rounded-lg border border-slate-300 text-sm py-2 px-3">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Absent teacher</label>
+                <select name="teacherId" onchange="this.form.submit()"
+                        class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7 min-w-52">
+                    <option value="">Select teacher</option>
+                    <option th:each="t : ${teachers}" th:value="${t.id}" th:text="${t.name}"
+                            th:selected="${selectedTeacherId != null && selectedTeacherId == t.id}"></option>
+                </select>
+            </div>
+            <span th:if="${dayCode == null}" class="text-sm text-amber-600 pb-2.5">Selected date is a weekend — no lessons.</span>
+        </form>
+    </div>
+
+    <div th:if="${affected != null}" class="bg-white rounded-2xl border border-slate-200 mb-6">
+        <div class="p-5 border-b border-slate-100">
+            <h3 class="font-semibold text-slate-800"
+                th:text="'Lessons to cover on ' + ${#temporals.format(date, 'EEEE, d MMM yyyy')}"></h3>
+        </div>
+        <table class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">Period</th>
+                <th class="px-4 py-3">Class</th>
+                <th class="px-4 py-3">Subject</th>
+                <th class="px-4 py-3">Substitute</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="s : ${affected}" class="border-b border-slate-50">
+                <td class="px-6 py-3 font-medium text-slate-700"
+                    th:text="${s.period.label} + ' (' + ${#temporals.format(s.period.startTime, 'HH:mm')} + ')'"></td>
+                <td class="px-4 py-3 text-slate-600" th:text="${s.lessonCard.groupLabel()}"></td>
+                <td class="px-4 py-3 text-slate-600" th:text="${s.lessonCard.subject.name}"></td>
+                <td class="px-4 py-3">
+                    <form th:action="@{/timetable/substitutions}" method="post" class="flex items-center gap-2">
+                        <input type="hidden" name="date" th:value="${date}">
+                        <input type="hidden" name="slotId" th:value="${s.id}">
+                        <select name="substituteTeacherId" required
+                                class="rounded-lg border border-slate-300 text-sm py-1.5 px-2 min-w-48">
+                            <option value="">Choose free teacher</option>
+                            <option th:each="t : ${freeTeachers.get(s.id)}" th:value="${t.id}" th:text="${t.name}"></option>
+                        </select>
+                        <button type="submit"
+                                class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-3 py-1.5 text-xs font-semibold">Assign</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(affected)}">
+                <td colspan="4" class="px-6 py-10 text-center text-slate-400">This teacher has no lessons on the selected day.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="p-5 border-b border-slate-100">
+            <h3 class="font-semibold text-slate-800">Recent Substitutions</h3>
+        </div>
+        <table class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">Date</th>
+                <th class="px-4 py-3">Period</th>
+                <th class="px-4 py-3">Class</th>
+                <th class="px-4 py-3">Subject</th>
+                <th class="px-4 py-3">Original Teacher</th>
+                <th class="px-4 py-3">Substitute</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="sub : ${recent}" class="border-b border-slate-50">
+                <td class="px-6 py-3 text-slate-600" th:text="${#temporals.format(sub.date, 'd MMM yyyy')}"></td>
+                <td class="px-4 py-3 text-slate-600" th:text="${sub.slot.period.label}"></td>
+                <td class="px-4 py-3 text-slate-600" th:text="${sub.slot.lessonCard.groupLabel()}"></td>
+                <td class="px-4 py-3 text-slate-600" th:text="${sub.slot.lessonCard.subject.name}"></td>
+                <td class="px-4 py-3 text-slate-600" th:text="${sub.slot.lessonCard.teacher.name}"></td>
+                <td class="px-4 py-3 font-medium text-slate-700" th:text="${sub.substituteTeacher.name}"></td>
+                <td class="px-4 py-3 text-right">
+                    <form th:action="@{'/timetable/substitutions/' + ${sub.id} + '/delete'}" method="post" class="inline">
+                        <button type="submit" class="p-1 text-red-400 hover:text-red-600">✕</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(recent)}">
+                <td colspan="7" class="px-6 py-10 text-center text-slate-400">No substitutions recorded.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Edit Timetable</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Edit Timetable</h2>
+        <p class="text-slate-500 mt-1">Drag lessons between slots · click 📌 to pin/unpin · ✕ to remove. Changes save automatically.</p>
+    </div>
+
+    <div th:if="${version == null}" class="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
+        No timetable versions yet. <a th:href="@{/timetable/generate}" class="text-brand-600 font-semibold hover:underline">Generate one</a>.
+    </div>
+
+    <div th:if="${version != null}" class="bg-white rounded-2xl border border-slate-200 p-5">
+        <form th:action="@{/timetable/edit}" method="get" class="flex flex-wrap gap-3 mb-5">
+            <select name="id" onchange="this.form.submit()"
+                    class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7 font-medium">
+                <option th:each="v : ${versions}" th:value="${v.id}" th:text="${v.name}"
+                        th:selected="${v.id == version.id}"></option>
+            </select>
+            <select name="classId" onchange="this.form.submit()"
+                    class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7 min-w-52">
+                <option value="">Select class</option>
+                <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"
+                        th:selected="${selectedClassId != null && selectedClassId == c.id}"></option>
+            </select>
+            <select th:if="${streams != null && !#lists.isEmpty(streams)}" name="streamId" onchange="this.form.submit()"
+                    class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                <option value="">All streams</option>
+                <option th:each="st : ${streams}" th:value="${st.id}" th:text="${st.name}"
+                        th:selected="${selectedStreamId != null && selectedStreamId == st.id}"></option>
+            </select>
+            <span id="save-status" class="text-sm text-slate-400 py-2"></span>
+        </form>
+
+        <div th:if="${grid == null}" class="py-16 text-center text-slate-400">Select a class to edit its timetable.</div>
+
+        <div th:if="${grid != null}" class="overflow-x-auto">
+            <table class="w-full text-xs border border-slate-200 select-none">
+                <thead>
+                <tr class="bg-slate-50">
+                    <th class="border border-slate-200 px-3 py-2 text-left text-slate-500">Day</th>
+                    <th th:each="p : ${periods}" class="border border-slate-200 px-2 py-2 text-slate-500">
+                        <div th:text="${p.label}">P1</div>
+                        <div class="font-normal text-[10px] text-slate-400"
+                             th:text="${#temporals.format(p.startTime, 'HH:mm')} + '–' + ${#temporals.format(p.endTime, 'HH:mm')}"></div>
+                    </th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="d : ${allDays}">
+                    <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-600 bg-slate-50"
+                        th:text="${#strings.capitalize(#strings.toLowerCase(d))}">Mon</td>
+                    <td th:each="p : ${periods}"
+                        class="border border-slate-200 p-1 align-top h-20 drop-zone"
+                        th:attr="data-day=${d}, data-period=${p.id}"
+                        ondragover="event.preventDefault(); this.classList.add('bg-brand-50')"
+                        ondragleave="this.classList.remove('bg-brand-50')"
+                        ondrop="dropSlot(event, this)">
+                        <div th:with="slot=${grid.get(d) != null ? grid.get(d).get(p.id) : null}">
+                            <div th:if="${slot != null}" draggable="true"
+                                 th:attr="data-slot-id=${slot.id}, data-pinned=${slot.pinned}"
+                                 ondragstart="dragSlot(event, this)"
+                                 class="lesson-card bg-brand-50 border border-brand-100 rounded-lg px-2 py-1.5 cursor-grab hover:shadow">
+                                <div class="flex items-start justify-between gap-1">
+                                    <div class="font-semibold text-brand-800 truncate"
+                                         th:text="${#strings.abbreviate(slot.lessonCard.subject.name, 14)}">MATH</div>
+                                    <div class="flex gap-0.5 shrink-0">
+                                        <button type="button" onclick="togglePin(this)" title="Pin/unpin"
+                                                th:classappend="${slot.pinned} ? '' : 'grayscale opacity-40'"
+                                                class="text-[10px]">📌</button>
+                                        <button type="button" onclick="removeSlot(this)" title="Remove"
+                                                class="text-[10px] text-red-400 hover:text-red-600">✕</button>
+                                    </div>
+                                </div>
+                                <div class="text-[10px] text-slate-500" th:text="${slot.lessonCard.teacher.initials()}">BML</div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const csrfToken = /*[[${_csrf.token}]]*/ '';
+        const csrfParam = /*[[${_csrf.parameterName}]]*/ '_csrf';
+
+        function status(msg, ok) {
+            const el = document.getElementById('save-status');
+            el.textContent = msg;
+            el.className = 'text-sm py-2 ' + (ok ? 'text-emerald-600' : 'text-red-500');
+            setTimeout(() => el.textContent = '', 3000);
+        }
+
+        function post(url, params) {
+            params[csrfParam] = csrfToken;
+            return fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams(params)
+            });
+        }
+
+        let dragged = null;
+
+        function dragSlot(event, el) {
+            dragged = el;
+            event.dataTransfer.effectAllowed = 'move';
+        }
+
+        function dropSlot(event, zone) {
+            zone.classList.remove('bg-brand-50');
+            if (!dragged) return;
+            const slotId = dragged.dataset.slotId;
+            const day = zone.dataset.day;
+            const periodId = zone.dataset.period;
+            post(/*[[@{/timetable/edit/move}]]*/ '/timetable/edit/move', { slotId, day, periodId })
+                .then(async response => {
+                    const body = await response.json();
+                    if (body.ok) {
+                        zone.querySelector('div').appendChild(dragged);
+                        status('Saved', true);
+                    } else {
+                        status(body.error || 'Cannot move there', false);
+                    }
+                })
+                .catch(() => status('Save failed', false));
+            dragged = null;
+        }
+
+        function togglePin(button) {
+            const card = button.closest('.lesson-card');
+            const pinned = card.dataset.pinned !== 'true';
+            post(/*[[@{/timetable/edit/pin}]]*/ '/timetable/edit/pin', { slotId: card.dataset.slotId, pinned })
+                .then(r => r.json())
+                .then(() => {
+                    card.dataset.pinned = pinned;
+                    button.classList.toggle('grayscale', !pinned);
+                    button.classList.toggle('opacity-40', !pinned);
+                    status(pinned ? 'Pinned' : 'Unpinned', true);
+                });
+        }
+
+        function removeSlot(button) {
+            if (!confirm('Remove this lesson from the timetable?')) return;
+            const card = button.closest('.lesson-card');
+            post(/*[[@{/timetable/edit/remove}]]*/ '/timetable/edit/remove', { slotId: card.dataset.slotId })
+                .then(() => { card.remove(); status('Removed', true); });
+        }
+    </script>
+</main>
+</body>
+</html>

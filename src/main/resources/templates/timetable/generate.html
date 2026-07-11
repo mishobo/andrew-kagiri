@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Generate Timetable</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Generate Timetable</h2>
+        <p class="text-slate-500 mt-1">Create a new timetable or manage existing versions</p>
+    </div>
+
+    <!-- Generate new -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
+        <h3 class="font-semibold text-slate-800">Generate New Timetable</h3>
+        <p class="text-sm text-slate-500 mt-1">Run the automatic timetable generator to place lesson cards into time slots</p>
+        <form th:action="@{/timetable/generate}" method="post" class="mt-5 flex flex-wrap items-end gap-4">
+            <div class="flex-1 min-w-64">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Timetable name</label>
+                <input type="text" name="name"
+                       th:placeholder="'e.g. ' + ${term.name} + ' ' + ${term.academicYear.year} + ' - Main'"
+                       class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+            </div>
+            <div class="text-sm text-slate-500 pb-2">
+                <span class="font-semibold text-slate-700" th:text="${cardCount}">0</span> lesson cards found ·
+                <span class="font-semibold text-slate-700" th:text="${periodCount}">0</span> lesson periods configured
+            </div>
+            <button type="submit" th:disabled="${cardCount == 0 || periodCount == 0}"
+                    class="bg-brand-700 hover:bg-brand-600 disabled:bg-slate-300 text-white rounded-lg px-6 py-2.5 text-sm font-semibold">
+                ⚙ Generate Timetable
+            </button>
+        </form>
+    </div>
+
+    <!-- Saved versions -->
+    <div class="bg-white rounded-2xl border border-slate-200 mb-6">
+        <div class="p-5 border-b border-slate-100">
+            <h3 class="font-semibold text-slate-800">Saved Versions</h3>
+            <p class="text-xs text-slate-500 mt-1">All generated timetable versions for your school</p>
+        </div>
+        <table class="w-full text-sm">
+            <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-6 py-3">Name</th>
+                <th class="px-4 py-3">Term</th>
+                <th class="px-4 py-3">Year</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Score</th>
+                <th class="px-4 py-3">Entries</th>
+                <th class="px-4 py-3">Generated</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="v : ${versions}" class="border-b border-slate-50 hover:bg-slate-50/60">
+                <td class="px-6 py-3">
+                    <a th:href="@{/timetable/view(id=${v.id})}" class="font-semibold text-brand-600 hover:underline"
+                       th:text="${v.name}">Term 2 2026 - Timetable</a>
+                </td>
+                <td class="px-4 py-3 text-slate-600" th:text="${v.term.name}">Term 2</td>
+                <td class="px-4 py-3 text-slate-600" th:text="${v.term.academicYear.year}">2026</td>
+                <td class="px-4 py-3">
+                    <span th:classappend="${v.status.name() == 'PUBLISHED'} ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'"
+                          class="inline-block text-xs font-medium rounded-full px-2.5 py-0.5"
+                          th:text="${#strings.toLowerCase(v.status)}">draft</span>
+                </td>
+                <td class="px-4 py-3 font-bold text-brand-700" th:text="${v.score} + '%'">96.88%</td>
+                <td class="px-4 py-3 text-slate-600" th:text="${slotCounts.get(v.id)}">527</td>
+                <td class="px-4 py-3 text-slate-500" th:text="${#temporals.format(v.generatedAt, 'M/d/yyyy')}">6/26/2026</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <a th:href="@{/timetable/edit(id=${v.id})}" class="text-xs font-semibold text-brand-600 hover:underline mr-2">Edit</a>
+                    <form th:action="@{'/timetable/versions/' + ${v.id} + '/publish'}" method="post" class="inline"
+                          th:if="${v.status.name() == 'DRAFT'}">
+                        <button type="submit" class="text-xs font-semibold text-emerald-600 hover:underline mr-2">Publish</button>
+                    </form>
+                    <form th:action="@{'/timetable/versions/' + ${v.id} + '/delete'}" method="post" class="inline"
+                          onsubmit="return confirm('Delete this version and all its entries?')">
+                        <button type="submit" class="text-xs font-semibold text-red-500 hover:underline">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(versions)}">
+                <td colspan="8" class="px-6 py-12 text-center text-slate-400">No versions yet — generate one above.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Partial regeneration -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6" th:if="${!#lists.isEmpty(versions)}">
+        <h3 class="font-semibold text-slate-800">Partial Regeneration</h3>
+        <p class="text-sm text-slate-500 mt-1">Regenerate the timetable for specific classes while keeping the rest</p>
+        <form th:action="@{/timetable/regenerate}" method="post" class="mt-5 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Source timetable</label>
+                <select name="versionId" required class="rounded-lg border border-slate-300 text-sm py-2 px-2 min-w-64">
+                    <option th:each="v : ${versions}" th:value="${v.id}" th:text="${v.name}"></option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Select classes</label>
+                <div class="flex flex-wrap gap-3">
+                    <label th:each="c : ${classes}" class="flex items-center gap-1.5 text-sm text-slate-600">
+                        <input type="checkbox" name="classIds" th:value="${c.id}" class="w-4 h-4 accent-brand-700">
+                        <span th:text="${c.name}">GRADE 1</span>
+                    </label>
+                </div>
+            </div>
+            <label class="flex items-center gap-2 text-sm text-slate-600">
+                <input type="checkbox" name="keepPinned" value="true" checked class="w-4 h-4 accent-brand-700">
+                Keep pinned entries <span class="text-slate-400">(preserve manually placed lessons)</span>
+            </label>
+            <button type="submit"
+                    class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">
+                Regenerate Selected
+            </button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Lesson Cards</title>
+</head>
+<body>
+<main layout:fragment="content" x-data="{ addCard: false }">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Lesson Cards</h2>
+        <p class="text-slate-500 mt-1">Define what each teacher teaches to each class and how many periods per week</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200">
+        <div class="p-5 flex flex-wrap items-center gap-3">
+            <form th:action="@{/timetable/lesson-cards}" method="get" class="flex flex-wrap items-center gap-3 flex-1">
+                <span class="text-sm font-medium bg-slate-100 rounded-lg px-3 py-2 text-slate-600"
+                      th:text="${term.academicYear.year} + ' — ' + ${term.name}">2026 — Term 2</span>
+                <select name="classId" onchange="this.form.submit()" class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option value="">All Classes</option>
+                    <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"
+                            th:selected="${param.classId != null && param.classId[0] == c.id.toString()}"></option>
+                </select>
+                <select name="teacherId" onchange="this.form.submit()" class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option value="">All Teachers</option>
+                    <option th:each="t : ${teachers}" th:value="${t.id}" th:text="${t.name}"
+                            th:selected="${param.teacherId != null && param.teacherId[0] == t.id.toString()}"></option>
+                </select>
+                <input type="text" name="q" th:value="${param.q}" placeholder="Search teacher, subject..."
+                       class="rounded-lg border border-slate-300 text-sm py-2 px-3 w-52">
+            </form>
+            <span class="text-sm text-slate-400" th:text="${#lists.size(cards)} + ' cards'">0 cards</span>
+            <button @click="addCard = true"
+                    class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm font-semibold">+ Add Card</button>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-6 py-3">#</th>
+                    <th class="px-4 py-3">Teacher</th>
+                    <th class="px-4 py-3">Subject</th>
+                    <th class="px-4 py-3">Class</th>
+                    <th class="px-4 py-3 text-center">Periods/Wk</th>
+                    <th class="px-4 py-3 text-center">Double?</th>
+                    <th class="px-4 py-3">Priority</th>
+                    <th class="px-4 py-3">Room</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c, it : ${cards}" class="border-b border-slate-50 hover:bg-slate-50/60">
+                    <td class="px-6 py-3 text-slate-400" th:text="${it.count}">1</td>
+                    <td class="px-4 py-3">
+                        <span class="font-medium text-slate-700" th:text="${c.teacher.name}">Teacher</span>
+                        <span class="ml-1 text-[10px] font-bold bg-slate-100 rounded px-1.5 py-0.5 text-slate-500"
+                              th:text="${c.teacher.initials()}">BML</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-600" th:text="${c.subject.name}">ENGLISH</td>
+                    <td class="px-4 py-3 font-medium text-slate-700" th:text="${c.groupLabel()}">GRADE 1 BLUE</td>
+                    <td class="px-4 py-3 text-center" th:text="${c.periodsPerWeek}">4</td>
+                    <td class="px-4 py-3 text-center text-slate-500" th:text="${c.allowDouble ? 'Yes' : 'No'}">No</td>
+                    <td class="px-4 py-3">
+                        <span th:classappend="${c.priority.name() == 'HIGH'} ? 'bg-red-50 text-red-600' : 'bg-sky-50 text-sky-600'"
+                              class="inline-block text-xs font-medium rounded-full px-2.5 py-0.5"
+                              th:text="${c.priority.name() == 'HIGH' ? 'High' : 'Normal'}">Normal</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-500" th:text="${c.room != null ? c.room.name : '-'}">-</td>
+                    <td class="px-4 py-3 text-right">
+                        <form th:action="@{'/timetable/lesson-cards/' + ${c.id} + '/delete'}" method="post" class="inline">
+                            <button type="submit" class="p-1 text-red-400 hover:text-red-600">✕</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(cards)}">
+                    <td colspan="9" class="px-6 py-12 text-center text-slate-400">No lesson cards for this term yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add card modal -->
+    <div x-show="addCard" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+         @click.self="addCard = false" @keydown.escape.window="addCard = false">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6">
+            <h3 class="font-bold text-lg text-slate-800">Add Lesson Card</h3>
+            <form th:action="@{/timetable/lesson-cards}" method="post" class="mt-4 grid grid-cols-2 gap-4">
+                <div class="col-span-2">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Teacher</label>
+                    <select name="teacherId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option th:each="t : ${teachers}" th:value="${t.id}" th:text="${t.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Subject</label>
+                    <select name="subjectId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Class</label>
+                    <select name="classId" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Stream</label>
+                    <select name="streamId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">Whole class</option>
+                        <option th:each="st : ${streams}" th:value="${st.id}"
+                                th:text="${st.schoolClass.name} + ' — ' + ${st.name}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Periods / week</label>
+                    <input type="number" name="periodsPerWeek" value="4" min="1" max="15" required
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Priority</label>
+                    <select name="priority" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="NORMAL">Normal</option>
+                        <option value="HIGH">High</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Room (optional)</label>
+                    <select name="roomId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">None</option>
+                        <option th:each="r : ${rooms}" th:value="${r.id}" th:text="${r.name}"></option>
+                    </select>
+                </div>
+                <label class="flex items-center gap-2 text-sm text-slate-600 mt-6">
+                    <input type="checkbox" name="allowDouble" value="true" class="w-4 h-4 accent-brand-700">
+                    Allow double lessons
+                </label>
+                <div class="col-span-2 flex justify-end gap-2">
+                    <button type="button" @click="addCard = false"
+                            class="px-4 py-2 text-sm rounded-lg border border-slate-300 text-slate-600">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-brand-700 text-white font-semibold">Add card</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

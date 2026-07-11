@@ -69,6 +69,8 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final com.school.repository.academic.ExamRepository examRepository;
     private final com.school.repository.academic.GradeBandRepository gradeBandRepository;
     private final com.school.repository.academic.MarkRepository markRepository;
+    private final com.school.repository.timetable.PeriodRepository periodRepository;
+    private final com.school.repository.timetable.LessonCardRepository lessonCardRepository;
 
     public DemoDataSeeder(SchoolRepository schoolRepository, UserRepository userRepository,
                           RoleRepository roleRepository, SchoolClassRepository schoolClassRepository,
@@ -79,7 +81,9 @@ public class DemoDataSeeder implements CommandLineRunner {
                           com.school.repository.academic.SubjectRepository subjectRepository,
                           com.school.repository.academic.ExamRepository examRepository,
                           com.school.repository.academic.GradeBandRepository gradeBandRepository,
-                          com.school.repository.academic.MarkRepository markRepository) {
+                          com.school.repository.academic.MarkRepository markRepository,
+                          com.school.repository.timetable.PeriodRepository periodRepository,
+                          com.school.repository.timetable.LessonCardRepository lessonCardRepository) {
         this.schoolRepository = schoolRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -94,6 +98,8 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.examRepository = examRepository;
         this.gradeBandRepository = gradeBandRepository;
         this.markRepository = markRepository;
+        this.periodRepository = periodRepository;
+        this.lessonCardRepository = lessonCardRepository;
     }
 
     @Override
@@ -106,6 +112,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             seedStudents();
             seedStaff();
             seedAcademics();
+            seedTimetable();
         } finally {
             TenantContext.clear();
         }
@@ -287,6 +294,70 @@ public class DemoDataSeeder implements CommandLineRunner {
         band.setMaxScore(max);
         band.setRemark(remark);
         gradeBandRepository.save(band);
+    }
+
+    private void seedTimetable() {
+        if (periodRepository.count() > 0) {
+            return;
+        }
+        log.info("Seeding demo timetable setup");
+        // 8-period KICD-style day with two breaks and lunch
+        record Slot(String label, int startHour, int startMin, int minutes,
+                    com.school.domain.timetable.Period.Type type) {}
+        List<Slot> daySlots = List.of(
+                new Slot("Period 1", 8, 20, 35, com.school.domain.timetable.Period.Type.LESSON),
+                new Slot("Period 2", 8, 55, 35, com.school.domain.timetable.Period.Type.LESSON),
+                new Slot("Break", 9, 30, 20, com.school.domain.timetable.Period.Type.BREAK),
+                new Slot("Period 3", 9, 50, 35, com.school.domain.timetable.Period.Type.LESSON),
+                new Slot("Period 4", 10, 25, 35, com.school.domain.timetable.Period.Type.LESSON),
+                new Slot("Break", 11, 0, 30, com.school.domain.timetable.Period.Type.BREAK),
+                new Slot("Period 5", 11, 30, 35, com.school.domain.timetable.Period.Type.LESSON),
+                new Slot("Period 6", 12, 5, 35, com.school.domain.timetable.Period.Type.LESSON),
+                new Slot("Lunch", 12, 40, 60, com.school.domain.timetable.Period.Type.LUNCH),
+                new Slot("Period 7", 13, 40, 40, com.school.domain.timetable.Period.Type.LESSON),
+                new Slot("Period 8", 14, 20, 40, com.school.domain.timetable.Period.Type.LESSON));
+        int position = 0;
+        for (Slot slot : daySlots) {
+            com.school.domain.timetable.Period period = new com.school.domain.timetable.Period();
+            period.setLabel(slot.label());
+            period.setStartTime(java.time.LocalTime.of(slot.startHour(), slot.startMin()));
+            period.setEndTime(java.time.LocalTime.of(slot.startHour(), slot.startMin()).plusMinutes(slot.minutes()));
+            period.setType(slot.type());
+            period.setPosition(position++);
+            periodRepository.save(period);
+        }
+
+        // Lesson cards: 5 subjects per class group, teachers round-robin by load
+        com.school.domain.core.Term currentTerm = termRepository.findFirstByCurrentTrue().orElseThrow();
+        List<Staff> teachers = staffRepository.findByStatusOrderByName(Staff.Status.ACTIVE).stream()
+                .filter(s -> s.getEmploymentType() == Staff.EmploymentType.TEACHING)
+                .toList();
+        List<com.school.domain.academic.Subject> subjects = subjectRepository.findAllByOrderByName();
+        java.util.Map<Long, Integer> teacherLoad = new java.util.HashMap<>();
+        Random random = new Random(88);
+        int cardCount = 0;
+        for (SchoolClass schoolClass : schoolClassRepository.findAllByOrderByLevelOrder()) {
+            for (Stream stream : streamRepository.findBySchoolClassIdOrderByName(schoolClass.getId())) {
+                for (com.school.domain.academic.Subject subject : subjects.subList(0, 5)) {
+                    Staff teacher = teachers.stream()
+                            .min(java.util.Comparator.comparingInt(t ->
+                                    teacherLoad.getOrDefault(t.getId(), 0) + random.nextInt(3)))
+                            .orElseThrow();
+                    com.school.domain.timetable.LessonCard card = new com.school.domain.timetable.LessonCard();
+                    card.setTeacher(teacher);
+                    card.setSubject(subject);
+                    card.setSchoolClass(schoolClass);
+                    card.setStream(stream);
+                    card.setTerm(currentTerm);
+                    card.setPeriodsPerWeek(4);
+                    card.setAllowDouble(subject.getName().contains("SCIENCE"));
+                    lessonCardRepository.save(card);
+                    teacherLoad.merge(teacher.getId(), 4, Integer::sum);
+                    cardCount++;
+                }
+            }
+        }
+        log.info("Seeded {} periods and {} lesson cards", daySlots.size(), cardCount);
     }
 
     private String pick(Random random, List<String> options) {

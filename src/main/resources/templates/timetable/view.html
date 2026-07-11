@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout-dialect"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>View Timetable</title>
+</head>
+<body>
+<main layout:fragment="content">
+    <div th:replace="~{fragments/ui :: toast}"></div>
+
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">View Timetable</h2>
+        <p class="text-slate-500 mt-1">View the timetable by class, teacher, or as a master overview</p>
+    </div>
+
+    <div th:if="${version == null}" class="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-400">
+        No timetable versions yet. <a th:href="@{/timetable/generate}" class="text-brand-600 font-semibold hover:underline">Generate one</a>.
+    </div>
+
+    <div th:if="${version != null}" class="bg-white rounded-2xl border border-slate-200">
+        <!-- Version bar -->
+        <div class="p-5 flex flex-wrap items-center gap-3 border-b border-slate-100">
+            <span class="text-sm text-slate-500">Version:</span>
+            <form th:action="@{/timetable/view}" method="get" class="inline">
+                <input type="hidden" name="tab" th:value="${tab}">
+                <select name="id" onchange="this.form.submit()"
+                        class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7 font-medium">
+                    <option th:each="v : ${versions}" th:value="${v.id}"
+                            th:text="${v.name} + ' (' + ${#strings.toLowerCase(v.status)} + ')'"
+                            th:selected="${v.id == version.id}"></option>
+                </select>
+            </form>
+            <span class="text-xs text-slate-400"
+                  th:text="'Generated ' + ${#temporals.format(version.generatedAt, 'M/d/yyyy')} + ' · Score ' + ${version.score} + '%'"></span>
+            <div class="ml-auto flex gap-2">
+                <button onclick="window.print()"
+                        class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Print</button>
+                <a th:href="@{/timetable/edit(id=${version.id}, classId=${selectedClassId})}"
+                   class="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-3 py-1.5 text-sm font-semibold">Edit</a>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="px-5 pt-3 border-b border-slate-100 flex gap-1 flex-wrap">
+            <a th:each="t : ${ {
+                    {'class','By Class'}, {'teacher','By Teacher'}, {'master','Master View'},
+                    {'workload','Workload'}, {'room','By Room'}, {'quality','Quality'} } }"
+               th:href="@{/timetable/view(id=${version.id}, tab=${t[0]})}"
+               th:classappend="${tab == t[0]} ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500'"
+               class="px-4 py-2.5 text-sm border-b-2 -mb-px" th:text="${t[1]}">By Class</a>
+        </div>
+
+        <!-- BY CLASS / BY TEACHER -->
+        <div th:if="${tab == 'class' || tab == 'teacher'}" class="p-5">
+            <form th:action="@{/timetable/view}" method="get" class="flex flex-wrap gap-3 mb-5">
+                <input type="hidden" name="id" th:value="${version.id}">
+                <input type="hidden" name="tab" th:value="${tab}">
+                <select th:if="${tab == 'class'}" name="classId" onchange="this.form.submit()"
+                        class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7 min-w-52">
+                    <option value="">Select class</option>
+                    <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.name}"
+                            th:selected="${selectedClassId != null && selectedClassId == c.id}"></option>
+                </select>
+                <select th:if="${tab == 'class' && streams != null && !#lists.isEmpty(streams)}" name="streamId"
+                        onchange="this.form.submit()" class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option value="">All streams</option>
+                    <option th:each="st : ${streams}" th:value="${st.id}" th:text="${st.name}"
+                            th:selected="${selectedStreamId != null && selectedStreamId == st.id}"></option>
+                </select>
+                <select th:if="${tab == 'teacher'}" name="teacherId" onchange="this.form.submit()"
+                        class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7 min-w-52">
+                    <option value="">Select teacher</option>
+                    <option th:each="t : ${teachers}" th:value="${t.id}" th:text="${t.name}"
+                            th:selected="${selectedTeacherId != null && selectedTeacherId == t.id}"></option>
+                </select>
+            </form>
+
+            <div th:if="${grid == null}" class="py-16 text-center text-slate-400">
+                Select a <span th:text="${tab == 'class' ? 'class' : 'teacher'}"></span> to view the timetable.
+            </div>
+
+            <div th:if="${grid != null}" class="overflow-x-auto">
+                <table class="w-full text-xs border border-slate-200">
+                    <thead>
+                    <tr class="bg-slate-50">
+                        <th class="border border-slate-200 px-3 py-2 text-left text-slate-500">Day</th>
+                        <th th:each="p : ${periods}" class="border border-slate-200 px-2 py-2 text-slate-500">
+                            <div th:text="${p.label}">P1</div>
+                            <div class="font-normal text-[10px] text-slate-400"
+                                 th:text="${#temporals.format(p.startTime, 'HH:mm')} + '–' + ${#temporals.format(p.endTime, 'HH:mm')}"></div>
+                        </th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="d : ${allDays}">
+                        <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-600 bg-slate-50"
+                            th:text="${#strings.capitalize(#strings.toLowerCase(d))}">Mon</td>
+                        <td th:each="p : ${periods}" class="border border-slate-200 p-1 align-top h-16">
+                            <div th:with="slot=${grid.get(d) != null ? grid.get(d).get(p.id) : null}" class="h-full">
+                                <div th:if="${slot != null}"
+                                     class="bg-brand-50 border border-brand-100 rounded-lg px-2 py-1.5 h-full">
+                                    <div class="font-semibold text-brand-800 truncate"
+                                         th:text="${#strings.abbreviate(slot.lessonCard.subject.name, 16)}">MATH</div>
+                                    <div class="text-[10px] text-slate-500"
+                                         th:text="${tab == 'teacher' ? slot.lessonCard.groupLabel() : slot.lessonCard.teacher.initials()}">BML</div>
+                                    <span th:if="${slot.pinned}" class="text-[9px] text-amber-600">📌</span>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- MASTER -->
+        <div th:if="${tab == 'master'}" class="p-5">
+            <form th:action="@{/timetable/view}" method="get" class="flex gap-3 mb-5">
+                <input type="hidden" name="id" th:value="${version.id}">
+                <input type="hidden" name="tab" value="master">
+                <select name="day" onchange="this.form.submit()" class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option th:each="d : ${allDays}" th:value="${d}" th:selected="${day == d}"
+                            th:text="${#strings.capitalize(#strings.toLowerCase(d))}"></option>
+                </select>
+            </form>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs border border-slate-200">
+                    <thead>
+                    <tr class="bg-slate-50">
+                        <th class="border border-slate-200 px-3 py-2 text-left text-slate-500">Class</th>
+                        <th th:each="p : ${periods}" class="border border-slate-200 px-2 py-2 text-slate-500" th:text="${p.label}">P1</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${master}">
+                        <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-600 bg-slate-50 whitespace-nowrap"
+                            th:text="${entry.key}">GRADE 1 BLUE</td>
+                        <td th:each="p : ${periods}" class="border border-slate-200 px-2 py-1.5 text-center">
+                            <div th:with="slot=${entry.value.get(p.id)}">
+                                <span th:if="${slot != null}" class="font-medium text-brand-800"
+                                      th:text="${#strings.abbreviate(slot.lessonCard.subject.name, 10)} + ' · ' + ${slot.lessonCard.teacher.initials()}"></span>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- WORKLOAD -->
+        <div th:if="${tab == 'workload'}" class="p-5">
+            <div class="grid sm:grid-cols-4 gap-4 mb-6">
+                <div class="border border-slate-200 rounded-2xl p-5">
+                    <div class="text-xs text-slate-500">Total Teachers</div>
+                    <div class="text-2xl font-bold mt-1" th:text="${#lists.size(workload)}">19</div>
+                </div>
+                <div class="border border-slate-200 rounded-2xl p-5">
+                    <div class="text-xs text-slate-500">Avg Utilization</div>
+                    <div class="text-2xl font-bold mt-1" th:text="${avgUtilization} + '%'">97.2%</div>
+                </div>
+                <div class="border border-slate-200 rounded-2xl p-5">
+                    <div class="text-xs text-slate-500">Busiest Teacher</div>
+                    <div class="text-sm font-bold mt-2" th:if="${busiest != null}"
+                         th:text="${busiest.teacher.name} + ' (' + ${busiest.placed} + ')'"></div>
+                </div>
+                <div class="border border-slate-200 rounded-2xl p-5">
+                    <div class="text-xs text-slate-500">Lightest Teacher</div>
+                    <div class="text-sm font-bold mt-2" th:if="${lightest != null}"
+                         th:text="${lightest.teacher.name} + ' (' + ${lightest.placed} + ')'"></div>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                    <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                        <th class="px-4 py-3">Teacher</th>
+                        <th class="px-4 py-3">Subjects</th>
+                        <th class="px-4 py-3">Classes</th>
+                        <th class="px-4 py-3 text-center">Allocated</th>
+                        <th class="px-4 py-3 text-center">Placed</th>
+                        <th class="px-4 py-3">Utilization</th>
+                        <th th:each="d : ${allDays}" class="px-2 py-3 text-center"
+                            th:text="${#strings.capitalize(#strings.toLowerCase(d))}">Mon</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="w : ${workload}" class="border-b border-slate-50">
+                        <td class="px-4 py-3">
+                            <div class="font-medium text-slate-700" th:text="${w.teacher.name}"></div>
+                            <div class="text-[10px] text-slate-400" th:text="${w.teacher.initials()}"></div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span th:each="s : ${w.subjects}"
+                                  class="inline-block bg-slate-100 rounded px-1.5 py-0.5 text-[10px] text-slate-600 mr-1 mb-0.5"
+                                  th:text="${s}"></span>
+                        </td>
+                        <td class="px-4 py-3 text-xs text-slate-500"
+                            th:text="${#strings.abbreviate(#strings.listJoin(w.groups, ', '), 40)}"></td>
+                        <td class="px-4 py-3 text-center" th:text="${w.allocated}"></td>
+                        <td class="px-4 py-3 text-center font-semibold" th:text="${w.placed}"></td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-2">
+                                <div class="w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-emerald-500 rounded-full" th:style="'width:' + ${w.utilization} + '%'"></div>
+                                </div>
+                                <span class="text-xs font-medium" th:text="${w.utilization} + '%'"></span>
+                            </div>
+                        </td>
+                        <td th:each="d : ${allDays}" class="px-2 py-3 text-center text-slate-500"
+                            th:text="${w.perDay.get(d)}">6</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- BY ROOM -->
+        <div th:if="${tab == 'room'}" class="p-5">
+            <form th:action="@{/timetable/view}" method="get" class="flex gap-3 mb-5">
+                <input type="hidden" name="id" th:value="${version.id}">
+                <input type="hidden" name="tab" value="room">
+                <select name="day" onchange="this.form.submit()" class="rounded-lg border border-slate-300 text-sm py-2 pl-2 pr-7">
+                    <option th:each="d : ${allDays}" th:value="${d}" th:selected="${day == d}"
+                            th:text="${#strings.capitalize(#strings.toLowerCase(d))}"></option>
+                </select>
+            </form>
+            <div th:if="${#maps.isEmpty(byRoom)}" class="py-16 text-center text-slate-400">
+                No room-assigned lessons on this day. Assign rooms on lesson cards to use this view.
+            </div>
+            <div th:if="${!#maps.isEmpty(byRoom)}" class="overflow-x-auto">
+                <table class="w-full text-xs border border-slate-200">
+                    <thead>
+                    <tr class="bg-slate-50">
+                        <th class="border border-slate-200 px-3 py-2 text-left text-slate-500">Room</th>
+                        <th th:each="p : ${periods}" class="border border-slate-200 px-2 py-2 text-slate-500" th:text="${p.label}">P1</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${byRoom}">
+                        <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-600 bg-slate-50" th:text="${entry.key}"></td>
+                        <td th:each="p : ${periods}" class="border border-slate-200 px-2 py-1.5 text-center">
+                            <th:block th:with="roomSlots=${entry.value.get(p.id)}">
+                                <span th:if="${roomSlots != null}" th:each="s : ${roomSlots}"
+                                      class="block font-medium text-brand-800"
+                                      th:text="${s.lessonCard.groupLabel()}"></span>
+                            </th:block>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- QUALITY -->
+        <div th:if="${tab == 'quality'}" class="p-5">
+            <div class="grid sm:grid-cols-3 gap-4 mb-6">
+                <div class="border border-amber-200 bg-amber-50/50 rounded-2xl p-5">
+                    <div class="text-2xl font-bold text-slate-800" th:text="${quality.idleGaps}">111</div>
+                    <div class="text-xs text-slate-500 mt-1">Teacher idle gaps</div>
+                </div>
+                <div class="border border-amber-200 bg-amber-50/50 rounded-2xl p-5">
+                    <div class="text-2xl font-bold text-slate-800" th:text="${quality.sameSlotMonotony}">1</div>
+                    <div class="text-xs text-slate-500 mt-1">Same-slot monotony (same subject, same period, 3+ days)</div>
+                </div>
+                <div class="border border-emerald-200 bg-emerald-50/50 rounded-2xl p-5">
+                    <div class="text-2xl font-bold text-slate-800" th:text="${quality.longRuns}">0</div>
+                    <div class="text-xs text-slate-500 mt-1">Teacher runs over limit (5+ consecutive)</div>
+                </div>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(quality.issues)}" class="mb-6">
+                <h4 class="text-sm font-semibold text-slate-700 mb-2">⚠ Setting conflicts (<span th:text="${#lists.size(quality.issues)}"></span>)</h4>
+                <div th:each="issue : ${quality.issues}"
+                     class="bg-red-50 border border-red-100 text-red-700 text-sm rounded-xl px-4 py-2.5 mb-2"
+                     th:text="${issue}"></div>
+            </div>
+
+            <h4 class="text-sm font-semibold text-slate-700 mb-2">Teacher day-compactness
+                <span class="font-normal text-slate-400">(idle periods between a teacher's first and last lesson)</span></h4>
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs uppercase tracking-wide text-slate-400 border-y border-slate-100">
+                    <th class="px-4 py-3">Teacher</th>
+                    <th class="px-4 py-3 text-center">Lessons/week</th>
+                    <th class="px-4 py-3 text-center">Idle gaps</th>
+                    <th class="px-4 py-3 text-center">Busiest day</th>
+                    <th class="px-4 py-3">Daily load</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${quality.compactness}" class="border-b border-slate-50">
+                    <td class="px-4 py-3 font-medium text-slate-700" th:text="${c.teacher}"></td>
+                    <td class="px-4 py-3 text-center" th:text="${c.lessons}"></td>
+                    <td class="px-4 py-3 text-center">
+                        <span th:classappend="${c.idleGaps > 8} ? 'bg-red-50 text-red-600' : (${c.idleGaps > 3} ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600')"
+                              class="inline-block text-xs font-semibold rounded-full px-2.5 py-0.5" th:text="${c.idleGaps}"></span>
+                    </td>
+                    <td class="px-4 py-3 text-center" th:text="${c.busiestDay}"></td>
+                    <td class="px-4 py-3 text-xs text-slate-500">
+                        <span th:each="d, it : ${allDays}"
+                              th:text="${#strings.capitalize(#strings.toLowerCase(d))} + ' ' + ${c.perDay.get(d)} + (${it.last} ? '' : ' · ')"></span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>
